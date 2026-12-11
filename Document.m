@@ -84,7 +84,6 @@ static NSWindow* _lastMainWindow;
 
 - (id)init
 {
-  static NSPoint  cascadePoint = {0.0, 0.0};
   NSLayoutManager *layoutManager;
 
   self = [super init];
@@ -112,12 +111,6 @@ static NSWindow* _lastMainWindow;
   // This ensures the first view gets set up correctly
   [self setupInitialTextViewSharedState];
 
-  if (NSEqualPoints (cascadePoint, NSZeroPoint))  {
-    // First time through...
-    NSRect frame = [[self window] frame];
-    cascadePoint = NSMakePoint(frame.origin.x, NSMaxY(frame));
-  }
-  cascadePoint = [[self window] cascadeTopLeftFromPoint:cascadePoint];
   [[self window] setDelegate:self];
 
   // Set the window size from defaults...
@@ -228,6 +221,19 @@ static NSWindow* _lastMainWindow;
   }
 }
 
+- (NSWindow *) frontmostDocumentWindow
+{
+  NSEnumerator *e = [[NSApp orderedWindows] objectEnumerator];
+  NSWindow *w;
+
+  while ((w = [e nextObject]) != nil) {
+    if (w != [self window] && [w isVisible] && [[w delegate] isKindOfClass:[Document class]]) {
+      return w;
+    }
+  }
+  return nil;
+}
+
 - (void) showWindow 
 {
   NSWindow* window = [self window];
@@ -237,12 +243,14 @@ static NSWindow* _lastMainWindow;
   else {
     [window makeFirstResponder:[self firstTextView]];
 
-    if (!_lastMainWindow) _lastMainWindow = [[NSApp orderedWindows] lastObject];
-    if (_lastMainWindow) {
-      NSRect r = [_lastMainWindow frame];
-      r.origin.x += 24;
+    NSWindow *front = [self frontmostDocumentWindow];
+    if (front) {
+      // Down and to the right of the front document, keeping this window's
+      // size: the first call puts it where the front one is and returns the
+      // next spot in the cascade, kept on the screen.
+      NSPoint topLeft = NSMakePoint(NSMinX([front frame]), NSMaxY([front frame]));
 
-      [window setFrame:r display:NO];
+      [window cascadeTopLeftFromPoint:[window cascadeTopLeftFromPoint:topLeft]];
     }
     else {
       [window setFrameUsingName:@"document_window"];
