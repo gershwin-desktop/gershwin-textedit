@@ -13,18 +13,28 @@
 	"Copyright \U00a9 2001-2003 Dusk to Dawn Computing, Inc."
     );
     CopyrightDescription = "You may freely copy, distribute, and reuse the code in this example.";
-    NSExtensions = {
-//	"" = {
-//	    NSIcon = text.tiff;
-//	};
-	rtf = {
-	    NSIcon = rtf.tiff;
-	};
-	rtfd = {
-	    NSIcon = rtfd.tiff;
-	};
-	txt = {
+    /* TextEdit is the editor for these types; other applications that
+       list them say they only view them, so a double click opens TextEdit. */
+    NSTypes = (
+	{
+	    NSHumanReadableName = "Plain Text";
+	    NSUnixExtensions = (txt, text);
+	    NSMIMETypes = ("text/plain");
 	    NSIcon = text.tiff;
-	};
-    };
+	    NSRole = Editor;
+	},
+	{
+	    NSHumanReadableName = "Rich Text";
+	    NSUnixExtensions = (rtf);
+	    NSMIMETypes = ("text/rtf");
+	    NSIcon = rtf.tiff;
+	    NSRole = Editor;
+	},
+	{
+	    NSHumanReadableName = "Rich Text with Graphics";
+	    NSUnixExtensions = (rtfd);
+	    NSIcon = rtfd.tiff;
+	    NSRole = Editor;
+	}
+    );
 }
