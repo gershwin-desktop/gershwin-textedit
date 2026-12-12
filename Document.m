@@ -362,7 +362,11 @@ UntitledDocumentTitle(NSUInteger number)
 
   if (filename) {
     documentName = [[filename stringByResolvingSymlinksInPath] copy];
-    [[self window] setTitleWithRepresentedFilename:documentName];
+    /* The title is the file name alone, as in the Windows menu and the
+     * unsaved changes sheet; the folder stays reachable through the
+     * represented file instead of the "name  --  folder" form. */
+    [[self window] setRepresentedFilename:documentName];
+    [[self window] setTitle:[self displayName]];
   } else {
     /* The number is kept for the life of the document, so a window that
      * becomes untitled again, or is retitled, keeps its place in the
