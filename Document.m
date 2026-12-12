@@ -795,19 +795,20 @@ static BOOL hyphenationSupported(void)
   if (isRichText && ([textStorage length] > 0)) {
     NSBeginAlertSheet(_(@"Convert this document to plain text?"),
                       _(@"OK"), _(@"Cancel"), nil,
-                      [self window], self, NULL,
-                      @selector(_makePlainTextSheetDidDismiss:returnCode:contextInfo:),
-                      NULL,
+                      [self window], self,
+                      @selector(_makePlainTextSheetDidEnd:returnCode:contextInfo:),
+                      NULL, NULL,
                       @"%@", _(@"Making a rich text document plain will lose all text styles (such as fonts and colors) and attachments."));
     return;
   }
   [self _setRichTextAndMarkEdited:!isRichText];
 }
 
-- (void) _makePlainTextSheetDidDismiss:(NSWindow *)sheet
-                            returnCode:(NSInteger)returnCode
-                           contextInfo:(void *)contextInfo
+- (void) _makePlainTextSheetDidEnd:(NSWindow *)sheet
+                        returnCode:(NSInteger)returnCode
+                       contextInfo:(void *)contextInfo
 {
+  [sheet orderOut:nil];
   if (returnCode == NSAlertDefaultReturn) {
     [self _setRichTextAndMarkEdited:NO];
   }
@@ -861,16 +862,17 @@ static BOOL hyphenationSupported(void)
                       _(@"Do you want to revert to the most recently saved version of the document \"%@\"?"),
                       [self displayName]],
                     _(@"Revert"), _(@"Cancel"), nil,
-                    [self window], self, NULL,
-                    @selector(_revertSheetDidDismiss:returnCode:contextInfo:),
-                    NULL,
+                    [self window], self,
+                    @selector(_revertSheetDidEnd:returnCode:contextInfo:),
+                    NULL, NULL,
                     @"%@", _(@"Your current changes will be lost."));
 }
 
-- (void) _revertSheetDidDismiss:(NSWindow *)sheet
-                     returnCode:(NSInteger)returnCode
-                    contextInfo:(void *)contextInfo
+- (void) _revertSheetDidEnd:(NSWindow *)sheet
+                 returnCode:(NSInteger)returnCode
+                contextInfo:(void *)contextInfo
 {
+  [sheet orderOut:nil];
   if (returnCode != NSAlertDefaultReturn) {
     return;
   }
@@ -1029,8 +1031,8 @@ static BOOL hyphenationSupported(void)
     return;
   }
 
-  /* The answer arrives after the sheet is gone, so that a Save panel the
-   * answer may need is not stacked on top of it. */
+  /* The sheet is taken down before its answer is acted on, so that a
+   * Save panel the answer may need is not stacked on top of it. */
   reply = [NSInvocation invocationWithMethodSignature:
              [delegate methodSignatureForSelector:shouldCloseSelector]];
   [reply setTarget:delegate];
@@ -1044,18 +1046,20 @@ static BOOL hyphenationSupported(void)
                       _(@"Do you want to save the changes you made in the document \"%@\"?"),
                       [self displayName]],
                     _(@"Save"), _(@"Don't Save"), _(@"Cancel"),
-                    [self window], self, NULL,
-                    @selector(_saveChangesSheetDidDismiss:returnCode:contextInfo:),
-                    [reply retain],
+                    [self window], self,
+                    @selector(_saveChangesSheetDidEnd:returnCode:contextInfo:),
+                    NULL, [reply retain],
                     @"%@", _(@"Your changes will be lost if you don't save them."));
 }
 
-- (void) _saveChangesSheetDidDismiss:(NSWindow *)sheet
-                          returnCode:(NSInteger)returnCode
-                         contextInfo:(void *)contextInfo
+- (void) _saveChangesSheetDidEnd:(NSWindow *)sheet
+                      returnCode:(NSInteger)returnCode
+                     contextInfo:(void *)contextInfo
 {
   NSInvocation *reply = [(NSInvocation *)contextInfo autorelease];
   BOOL shouldClose;
+
+  [sheet orderOut:nil];
 
   if (returnCode == NSAlertDefaultReturn) {
     shouldClose = [self saveDocument:NO];
