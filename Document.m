@@ -885,17 +885,15 @@ static BOOL hyphenationSupported(void)
                       @"%@", _(@"The saved version could not be read."));
     return;
   }
-  [self setDocumentEdited:NO];
 }
 
-/* The undo stack refers to ranges of the text being replaced, so it is
- * cleared; undoing into the new text would corrupt it. */
+/* Loading clears the undo stack: it refers to ranges of the text being
+ * replaced, and undoing into the new text would corrupt it. */
 - (BOOL) _reloadFromDocumentFileWithEncoding:(int)encoding
 {
   if (![self loadFromPath:documentName encoding:encoding]) {
     return NO;
   }
-  [undoManager removeAllActions];
   [[self firstTextView] setSelectedRange:NSMakeRange(0, 0)];
   return YES;
 }

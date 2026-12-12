@@ -304,7 +304,14 @@ defaultPadding (void)
         }
     }
   [fileContentsAsData release];
-  
+
+  /* Applying the plain or rich text attributes goes through the text
+   * view like an edit, which marks the document edited and records an
+   * undo step; the text just read is the saved state, so neither holds. */
+  if (success) {
+    [self setDocumentEdited:NO];
+    [undoManager removeAllActions];
+  }
   return success;
 }
 
