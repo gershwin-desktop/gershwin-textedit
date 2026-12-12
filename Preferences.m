@@ -21,7 +21,7 @@ static NSDictionary *defaultValues (void)
                                [NSNumber numberWithBool:YES], DeleteBackup, 
                                [NSNumber numberWithBool:NO], AppendBOM, 
                                [NSNumber numberWithBool:NO], SaveFilesWritable, 
-                               [NSNumber numberWithBool:YES], RichText, 
+                               [NSNumber numberWithBool:NO], RichText, 
                                [NSNumber numberWithBool:NO], ShowPageBreaks,
                                [NSNumber numberWithBool:NO], OpenPanelFollowsMainWindow,
                                [NSNumber numberWithInt:80], WindowWidth, 
