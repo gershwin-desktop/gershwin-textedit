@@ -133,10 +133,21 @@ extern void SetUpEncodingPopupButton(NSPopUpButton *popup, int selectedEncoding,
 */
 - (BOOL) saveDocument: (BOOL)showSavePanel;
 /*
-  Assures document is saved or user doesn't care about the changes; returns
-  NO if user cancels
+  The name the document is shown under: its file name, or its Untitled
+  title.
 */
-- (BOOL) canCloseDocument;
+- (NSString *) displayName;
+
+/*
+  Makes sure the document is saved or the user does not care about its
+  changes, asking in a sheet if it is edited, then sends the delegate
+  - (void)document:(Document *)document shouldClose:(BOOL)shouldClose
+         contextInfo:(void *)contextInfo
+  with NO if the user cancelled. The document is not closed.
+*/
+- (void) canCloseDocumentWithDelegate: (id)delegate
+                  shouldCloseSelector: (SEL)shouldCloseSelector
+                          contextInfo: (void *)contextInfo;
 + (void) openWithEncodingAccessory: (BOOL)flag;
 
 /* Outlet methods */

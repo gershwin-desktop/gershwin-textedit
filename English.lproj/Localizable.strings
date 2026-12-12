@@ -55,9 +55,6 @@
 /* Title of save and alert panels when saving RTF */
 "Save RTF" = "Save RTF";
 
-/* Question asked of user when he/she tries to close a window containing an unsaved document. */
-"Document has been edited. Save?" = "Document has been edited. Save?";
-
 /* Message indicating file couldn't be reverted. */
 "Couldn't revert to saved version of %@." = "Couldn't revert to saved version of %@.";
 
@@ -112,24 +109,11 @@
 /* OK. */
 "OK" = "OK";
 
-/* Title of alert panel which comes when the user tries to quit or close a window containing an unsaved document. */
-"Close" = "Close";
-
 /* Version string.  %s is replaced by the version number. */
 "Release 4 (v%s)" = "Release 4 (v%s)";
 
-/* Button choice allowing user to cancel. */
-"Cancel" = "Cancel";
+/* Title of the sheet asking whether to save an edited document before it closes; %@ is the name of the document */
+"Do you want to save the changes you made in the document \"%@\"?" = "Do you want to save the changes you made in the document \"%@\"?";
 
-/* Title of alert panel which comes up when user chooses Quit and there are unsaved documents. */
-"Quit" = "Quit";
-
-/* Message in the alert panel which comes up when user chooses Quit and there are unsaved documents. */
-"You have unsaved documents." = "You have unsaved documents.";
-
-/* Choice (on a button) given to user which allows him/her to review all unsaved documents if he/she quits the application without saving them all first. */
-"Review Unsaved" = "Review Unsaved";
-
-/* Choice (on a button) given to user which allows him/her to quit the application even though there are unsaved documents. */
-"Quit Anyway" = "Quit Anyway";
-
+/* Message of the sheet asking whether to save an edited document */
+"Your changes will be lost if you don't save them." = "Your changes will be lost if you don't save them.";

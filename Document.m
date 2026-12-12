@@ -859,9 +859,11 @@ static BOOL hyphenationSupported(void)
   }
 }
 
+/* Goes through the window's close button, so an edited document asks
+ * whether to save its changes first. */
 - (void) close:(id)sender
 {
-  [[self window] close];
+  [[self window] performClose:sender];
 }
 
 /* Not correct! */
@@ -1008,28 +1010,62 @@ static BOOL hyphenationSupported(void)
 }
 
 
-/*
-  Returns YES if the document can be closed. If the document is edited, gives
-  the user a chance to save. Returns NO if the user cancels.
-*/
-- (BOOL) canCloseDocument
+- (NSString *) displayName
 {
-  if (isDocumentEdited) {
-    int result = NSRunAlertPanel (
-                                  _(@"Close"),
-                                  _(@"Document has been edited. Save?"),
-                                  _(@"Save"),
-                                  _(@"Don't Save"),
-                                  _(@"Cancel"));
-    if (result == NSAlertDefaultReturn) {	/* Save */
-      if (![self saveDocument: NO])
-        return NO;
-    } else if (result == NSAlertOtherReturn) {		/* Cancel */
-      return NO;
-    }	/* Don't save case, falls through to the YES return */
-  
+  if (documentName) {
+    return [documentName lastPathComponent];
   }
-  return YES;
+  return UntitledDocumentTitle(untitledNumber);
+}
+
+- (void) canCloseDocumentWithDelegate:(id)delegate
+                  shouldCloseSelector:(SEL)shouldCloseSelector
+                          contextInfo:(void *)contextInfo
+{
+  NSInvocation *reply;
+
+  if (!isDocumentEdited) {
+    ((void (*)(id, SEL, id, BOOL, void *))[delegate methodForSelector:shouldCloseSelector])
+      (delegate, shouldCloseSelector, self, YES, contextInfo);
+    return;
+  }
+
+  /* The answer arrives after the sheet is gone, so that a Save panel the
+   * answer may need is not stacked on top of it. */
+  reply = [NSInvocation invocationWithMethodSignature:
+             [delegate methodSignatureForSelector:shouldCloseSelector]];
+  [reply setTarget:delegate];
+  [reply setSelector:shouldCloseSelector];
+  [reply setArgument:&self atIndex:2];
+  [reply setArgument:&contextInfo atIndex:4];
+  [reply retainArguments];
+
+  [[self window] makeKeyAndOrderFront:nil];
+  NSBeginAlertSheet([NSString stringWithFormat:
+                      _(@"Do you want to save the changes you made in the document \"%@\"?"),
+                      [self displayName]],
+                    _(@"Save"), _(@"Don't Save"), _(@"Cancel"),
+                    [self window], self, NULL,
+                    @selector(_saveChangesSheetDidDismiss:returnCode:contextInfo:),
+                    [reply retain],
+                    @"%@", _(@"Your changes will be lost if you don't save them."));
+}
+
+- (void) _saveChangesSheetDidDismiss:(NSWindow *)sheet
+                          returnCode:(NSInteger)returnCode
+                         contextInfo:(void *)contextInfo
+{
+  NSInvocation *reply = [(NSInvocation *)contextInfo autorelease];
+  BOOL shouldClose;
+
+  if (returnCode == NSAlertDefaultReturn) {
+    shouldClose = [self saveDocument:NO];
+  }
+  else {
+    shouldClose = (returnCode == NSAlertAlternateReturn);
+  }
+  [reply setArgument:&shouldClose atIndex:3];
+  [reply invoke];
 }
 
 /*
@@ -1218,7 +1254,22 @@ static BOOL hyphenationSupported(void)
 
 - (BOOL) windowShouldClose:(id)sender
 {
-  return [self canCloseDocument];
+  if (!isDocumentEdited) {
+    return YES;
+  }
+  [self canCloseDocumentWithDelegate:self
+                 shouldCloseSelector:@selector(_document:shouldClose:contextInfo:)
+                         contextInfo:NULL];
+  return NO;
+}
+
+- (void) _document:(Document *)document
+       shouldClose:(BOOL)shouldClose
+       contextInfo:(void *)contextInfo
+{
+  if (shouldClose) {
+    [[self window] close];
+  }
 }
 
 - (void) windowWillClose:(NSNotification *)notification
