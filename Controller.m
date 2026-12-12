@@ -32,6 +32,7 @@
 - (void) _arrangeAppMenu;
 - (void) _removeHyphenationMenuItem;
 - (void) _arrangeFormatMenu;
+- (void) _arrangeWindowMenu;
 @end
 
 @implementation Controller
@@ -271,6 +272,7 @@ shouldCloseForQuit:(BOOL)shouldClose
   [self _arrangeAppMenu];
   [self _removeHyphenationMenuItem];
   [self _arrangeFormatMenu];
+  [self _arrangeWindowMenu];
 }
 
 /* The interface file stores Open Recent without the action that opens a
@@ -593,6 +595,32 @@ static void SetKey(NSMenuItem *item, NSString *key, NSUInteger modifiers)
   SetKey(ItemWithAction(format, @selector(togglePageBreaks:)), @"W", NSCommandKeyMask);
 }
 
+/* The other applications on the desktop have a Window menu with
+ * Minimize, Zoom | Bring All to Front, so TextEdit's NeXT style Windows
+ * menu becomes the same. It is arranged before any window is listed. */
+- (void) _arrangeWindowMenu
+{
+  NSMenuItem *windowItem = RequiredItem([NSApp mainMenu], @"Windows");
+  NSMenu *menu = [windowItem submenu];
+  NSMenuItem *minimize = ItemWithAction(menu, @selector(performMiniaturize:));
+  NSMenuItem *bringAll = ItemWithAction(menu, @selector(arrangeInFront:));
+  NSMenuItem *zoom;
+
+  if (minimize == nil || bringAll == nil) {
+    [NSException raise:NSInternalInconsistencyException
+                format:@"The Windows menu lacks a standard item"];
+  }
+  [windowItem setTitle:_(@"Window")];
+  [menu setTitle:_(@"Window")];
+  [minimize setTitle:_(@"Minimize")];
+  [bringAll setTitle:_(@"Bring All to Front")];
+  zoom = [[[NSMenuItem alloc] initWithTitle:_(@"Zoom")
+                                     action:@selector(performZoom:)
+                              keyEquivalent:@""] autorelease];
+  FillMenu(menu, [NSArray arrayWithObjects:
+    minimize, zoom, [NSNull null], bringAll, [NSNull null], nil]);
+}
+
 - (void) _addMenuSeparators
 {
   NSMenu *mainMenu = [NSApp mainMenu];
@@ -620,17 +648,6 @@ static void SetKey(NSMenuItem *item, NSString *key, NSUInteger modifiers)
     idx = [menu indexOfItemWithTitle:@"Text"];
     if (idx >= 0) [menu insertItem:[NSMenuItem separatorItem] atIndex:idx + 1];
     idx = [menu indexOfItemWithTitle:@"Font"];
-    if (idx >= 0) [menu insertItem:[NSMenuItem separatorItem] atIndex:idx + 1];
-  }
-
-  // Windows: Arrange in Front | --- | Miniaturize Window | --- | Print...
-  menu = [[mainMenu itemWithTitle:@"Windows"] submenu];
-  if (menu) {
-    idx = [menu indexOfItemWithTitle:@"Print..."];
-    if (idx >= 0) [menu insertItem:[NSMenuItem separatorItem] atIndex:idx];
-    idx = [menu indexOfItemWithTitle:@"Miniaturize Window"];
-    if (idx >= 0) [menu insertItem:[NSMenuItem separatorItem] atIndex:idx + 1];
-    idx = [menu indexOfItemWithTitle:@"Arrange in Front"];
     if (idx >= 0) [menu insertItem:[NSMenuItem separatorItem] atIndex:idx + 1];
   }
 }

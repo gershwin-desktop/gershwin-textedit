@@ -172,3 +172,9 @@
 "Copy Style" = "Copy Style";
 "Paste Style" = "Paste Style";
 "Justify" = "Justify";
+
+/* Window menu */
+"Window" = "Window";
+"Minimize" = "Minimize";
+"Zoom" = "Zoom";
+"Bring All to Front" = "Bring All to Front";
