@@ -43,6 +43,7 @@
 - (void)_enableUndoOnTextView:(NSTextView *)textView;
 - (void)showWindow;
 - (void)_setRichTextAndMarkEdited:(BOOL)flag;
+- (BOOL)_saveDocumentShowingPanel:(BOOL)showSavePanel asCopy:(BOOL)asCopy;
 @end
 
 static NSWindow* _lastMainWindow;
@@ -891,10 +892,9 @@ static BOOL hyphenationSupported(void)
   [[self window] performClose:sender];
 }
 
-/* Not correct! */
 - (void) saveTo:(id)sender
 {
-  [self saveAs: sender];
+  [self _saveDocumentShowingPanel:YES asCopy:YES];
 }
 
 - (void) saveAs:(id)sender
@@ -1097,6 +1097,15 @@ static BOOL hyphenationSupported(void)
 */
 - (BOOL) saveDocument:(BOOL)showSavePanel
 {
+  return [self _saveDocumentShowingPanel:showSavePanel asCopy:NO];
+}
+
+/*
+  A copy is written to the file chosen in the Save panel while the
+  document stays with its own file and edited state.
+*/
+- (BOOL) _saveDocumentShowingPanel:(BOOL)showSavePanel asCopy:(BOOL)asCopy
+{
   NSString	*nameForSaving = [self documentName];
   int			encodingForSaving;
   BOOL		haveToChangeType = NO;
@@ -1172,13 +1181,13 @@ static BOOL hyphenationSupported(void)
         return NO; /* Cancelled */
     }
 
-    /*
-      The value of updateFileNames: below will have to become conditional
-      on whether we're doing Save To at some point.  Also, we'll want to
-      avoid doing the stuff inside the if if we're doing Save To.
-    */
     if ([self saveToPath: nameForSaving	encoding: encodingForSaving
-              updateFilenames: YES]) {
+              updateFilenames: !asCopy]) {
+
+      [Document setLastOpenSavePanelDirectory: [nameForSaving stringByDeletingLastPathComponent]];
+      if (asCopy) {
+        return YES;
+      }
 
       if (![self isRichText])
         encodingIfPlainText = encodingForSaving;
@@ -1186,8 +1195,6 @@ static BOOL hyphenationSupported(void)
       [self setDocumentName: nameForSaving];
       [self setDocumentEdited: NO];
       [self noteRecentDocument];
-
-      [Document setLastOpenSavePanelDirectory: [nameForSaving stringByDeletingLastPathComponent]];
       return YES;
 
     } else {
