@@ -788,7 +788,7 @@ static BOOL hyphenationSupported(void)
   NSPrintOperation *op;
 
   op = [NSPrintOperation printOperationWithView:[scrollView documentView]
-                                      printInfo:printInfo];
+                                      printInfo:[self printInfo]];
   [op setShowPanels:uiFlag];
   [op runOperation];
 }
