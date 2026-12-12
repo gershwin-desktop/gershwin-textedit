@@ -29,6 +29,7 @@
 - (void) _arrangeDocumentMenu;
 - (NSMenu *) _appMenu;
 - (void) _addMenuSeparators;
+- (void) _arrangeAppMenu;
 @end
 
 @implementation Controller
@@ -265,6 +266,7 @@ shouldCloseForQuit:(BOOL)shouldClose
   [self _moveCloseToDocumentMenu];
   [self _arrangeDocumentMenu];
   [self _addMenuSeparators];
+  [self _arrangeAppMenu];
 }
 
 /* The interface file stores Open Recent without the action that opens a
@@ -410,26 +412,83 @@ shouldCloseForQuit:(BOOL)shouldClose
   return nil;
 }
 
+/* Returns the item with the given action from the menu or one of its
+ * submenus, or nil. */
+static NSMenuItem *ItemWithAction(NSMenu *menu, SEL action)
+{
+  for (NSMenuItem *item in [menu itemArray]) {
+    if ([item action] != NULL && sel_isEqual([item action], action)) {
+      return item;
+    }
+    if ([item submenu] != nil) {
+      NSMenuItem *found = ItemWithAction([item submenu], action);
+      if (found != nil) {
+        return found;
+      }
+    }
+  }
+  return nil;
+}
+
+/* The interface file keeps About and Preferences in an Info submenu and
+ * has a Scripts item that needs StepTalk, so the application menu is
+ * rebuilt in the expected order: About | Preferences | Services | Hide,
+ * Hide Others, Show All | Quit. Help has no help book to show and is
+ * left out. */
+- (void) _arrangeAppMenu
+{
+  NSMenu *menu = [self _appMenu];
+  NSMenuItem *about = ItemWithAction(menu, @selector(showInfoPanel:));
+  NSMenuItem *prefs = ItemWithAction(menu, @selector(showPanel:));
+  NSMenuItem *services = (NSMenuItem *)[menu itemWithTitle:@"Services"];
+  NSMenuItem *hide = ItemWithAction(menu, @selector(hide:));
+  NSMenuItem *quit = ItemWithAction(menu, @selector(terminate:));
+  NSMenuItem *hideOthers;
+  NSMenuItem *showAll;
+  NSArray *items;
+
+  if (about == nil || prefs == nil || services == nil || hide == nil
+      || quit == nil) {
+    [NSException raise:NSInternalInconsistencyException
+                format:@"The application menu lacks a standard item"];
+  }
+  items = [NSArray arrayWithObjects:about, prefs, services, hide, quit, nil];
+  for (NSMenuItem *item in items) {
+    [[item menu] removeItem:[[item retain] autorelease]];
+  }
+  [menu removeAllItems];
+
+  [about setTitle:_(@"About TextEdit")];
+  [prefs setKeyEquivalent:@","];
+  [prefs setKeyEquivalentModifierMask:NSCommandKeyMask];
+  [hide setTitle:_(@"Hide TextEdit")];
+  [quit setTitle:_(@"Quit TextEdit")];
+  hideOthers = [[[NSMenuItem alloc] initWithTitle:_(@"Hide Others")
+                                           action:@selector(hideOtherApplications:)
+                                    keyEquivalent:@"h"] autorelease];
+  [hideOthers setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
+  showAll = [[[NSMenuItem alloc] initWithTitle:_(@"Show All")
+                                        action:@selector(unhideAllApplications:)
+                                 keyEquivalent:@""] autorelease];
+
+  [menu addItem:about];
+  [menu addItem:[NSMenuItem separatorItem]];
+  [menu addItem:prefs];
+  [menu addItem:[NSMenuItem separatorItem]];
+  [menu addItem:services];
+  [menu addItem:[NSMenuItem separatorItem]];
+  [menu addItem:hide];
+  [menu addItem:hideOthers];
+  [menu addItem:showAll];
+  [menu addItem:[NSMenuItem separatorItem]];
+  [menu addItem:quit];
+}
+
 - (void) _addMenuSeparators
 {
   NSMenu *mainMenu = [NSApp mainMenu];
   NSMenu *menu;
   NSInteger idx;
-
-  // Application menu: Info Panel... | --- | Preferences... | --- | Help... | --- | Hide | --- | Quit
-  menu = [self _appMenu];
-  if (menu) {
-    idx = [menu indexOfItemWithTitle:@"Quit"];
-    if (idx >= 0) [menu insertItem:[NSMenuItem separatorItem] atIndex:idx];
-    idx = [menu indexOfItemWithTitle:@"Hide"];
-    if (idx >= 0) [menu insertItem:[NSMenuItem separatorItem] atIndex:idx];
-    idx = [menu indexOfItemWithTitle:@"Help..."];
-    if (idx >= 0) [menu insertItem:[NSMenuItem separatorItem] atIndex:idx];
-    idx = [menu indexOfItemWithTitle:@"Preferences..."];
-    if (idx >= 0) [menu insertItem:[NSMenuItem separatorItem] atIndex:idx + 1];
-    idx = [menu indexOfItemWithTitle:@"Info Panel..."];
-    if (idx >= 0) [menu insertItem:[NSMenuItem separatorItem] atIndex:idx + 1];
-  }
 
   // Edit: Cut, Copy, Paste, Delete | --- | Find | --- | Attach Files..., Add Link..., Spelling... | --- | Select All
   menu = [[mainMenu itemWithTitle:@"Edit"] submenu];

@@ -162,3 +162,10 @@
 
 /* Edit > Find menu item that scrolls the selection into view */
 "Jump to Selection" = "Jump to Selection";
+
+/* Application menu */
+"About TextEdit" = "About TextEdit";
+"Hide TextEdit" = "Hide TextEdit";
+"Hide Others" = "Hide Others";
+"Show All" = "Show All";
+"Quit TextEdit" = "Quit TextEdit";
