@@ -71,7 +71,6 @@ UntitledDocumentTitle(NSUInteger number)
   [textView setUsesFontPanel:YES];
   [self _configureTextView:textView];
   [self setRichText:[[Preferences objectForKey:RichText] boolValue]];
-  [self setHyphenationFactor:0.0];
 }
 
 /* Every page in Wrap to Page mode has its own text view, so each new one
@@ -825,17 +824,6 @@ static BOOL hyphenationSupported(void)
 - (void) togglePageBreaks:(id)sender
 {
   [self setHasMultiplePages:![self hasMultiplePages]];
-}
-
-- (void) toggleHyphenation:(id)sender
-{
-  /* Toggle between 0.0 and 0.9 */
-  [self setHyphenationFactor:([self hyphenationFactor] > 0.0) ? 0.0 : 0.9];
-
-  if ([self isRichText])
-    {
-      [self setDocumentEdited:YES];
-    }
 }
 
 - (void) runPageLayout:(id)sender
@@ -1685,12 +1673,6 @@ validateToggleItem (NSMenuItem *aCell, BOOL useFirst,
   }
   else if (sel_isEqual(action, @selector(togglePageBreaks:))) {
     validateToggleItem(aCell, [self hasMultiplePages], _(@"&Wrap to Window"), _(@"&Wrap to Page"));
-  }
-  else if (sel_isEqual(action, @selector(toggleHyphenation:))) {
-    if (!hyphenationSupported()) {
-      return NO;
-    }
-    validateToggleItem(aCell, ([self hyphenationFactor] > 0.0), _(@"Disallow &Hyphenation"), _(@"Allow &Hyphenation"));
   }
   return YES;
 }

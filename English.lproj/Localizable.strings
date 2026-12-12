@@ -64,11 +64,6 @@
 /* Button choice allowing user to cancel. */
 "Cancel" = "Cancel";
 
-/* Menu item to disallow hyphenation in the document */
-"Disallow &Hyphenation" = "Disallow &Hyphenation";
-
-/* Menu item to allow hyphenation in the document */
-"Allow &Hyphenation" = "Allow &Hyphenation";
 
 /* Menu item to make the current document plain text */
 "&Make Plain Text" = "&Make Plain Text";

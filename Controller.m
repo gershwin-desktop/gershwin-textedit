@@ -30,6 +30,7 @@
 - (NSMenu *) _appMenu;
 - (void) _addMenuSeparators;
 - (void) _arrangeAppMenu;
+- (void) _removeHyphenationMenuItem;
 @end
 
 @implementation Controller
@@ -267,6 +268,7 @@ shouldCloseForQuit:(BOOL)shouldClose
   [self _arrangeDocumentMenu];
   [self _addMenuSeparators];
   [self _arrangeAppMenu];
+  [self _removeHyphenationMenuItem];
 }
 
 /* The interface file stores Open Recent without the action that opens a
@@ -482,6 +484,19 @@ static NSMenuItem *ItemWithAction(NSMenu *menu, SEL action)
   [menu addItem:showAll];
   [menu addItem:[NSMenuItem separatorItem]];
   [menu addItem:quit];
+}
+
+/* The interface file has Allow Hyphenation, but GNUstep's layout manager
+ * does not hyphenate, so the item could never do anything. */
+- (void) _removeHyphenationMenuItem
+{
+  NSMenuItem *item = ItemWithAction([NSApp mainMenu], @selector(toggleHyphenation:));
+
+  if (item == nil) {
+    [NSException raise:NSInternalInconsistencyException
+                format:@"The Format menu lacks Allow Hyphenation"];
+  }
+  [[item menu] removeItem:item];
 }
 
 - (void) _addMenuSeparators
