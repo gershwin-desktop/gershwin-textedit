@@ -201,3 +201,13 @@
 "Paste Ruler" = "Paste Ruler";
 "Set Link" = "Set Link";
 "Set Style" = "Set Style";
+
+/* Sheet shown before files are attached to a plain text document */
+"Convert this document to rich text?" = "Convert this document to rich text?";
+"Convert" = "Convert";
+"Files can only be attached to rich text. The document keeps its text and gets the rich text font." = "Files can only be attached to rich text. The document keeps its text and gets the rich text font.";
+"Attach Files" = "Attach Files";
+
+/* Alert shown when a chosen file cannot be attached; %@ is its name */
+"The file \"%@\" could not be attached." = "The file \"%@\" could not be attached.";
+"It could not be read. No files were attached." = "It could not be read. No files were attached.";

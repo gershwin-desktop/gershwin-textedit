@@ -42,6 +42,8 @@
 - (void)_configureTextView:(NSTextView *)textView;
 - (void)showWindow;
 - (void)_setRichTextAndMarkEdited:(BOOL)flag;
+- (void)_chooseAndAttachFiles;
+- (void)_convertForAttachingSheetDidEnd:(NSWindow *)sheet returnCode:(NSInteger)returnCode contextInfo:(void *)contextInfo;
 - (BOOL)_saveDocumentShowingPanel:(BOOL)showSavePanel asCopy:(BOOL)asCopy;
 - (BOOL)_reloadFromDocumentFileWithEncoding:(int)encoding;
 @end
@@ -922,41 +924,80 @@ static BOOL hyphenationSupported(void)
   }
 }
 
-- (void) chooseAndAttachFiles:(id)sender 
+/* Attachments only exist in rich text, so a plain text document asks
+ * before it is converted. */
+- (void) chooseAndAttachFiles:(id)sender
+{
+  if (isRichText) {
+    [self _chooseAndAttachFiles];
+    return;
+  }
+  NSBeginAlertSheet(_(@"Convert this document to rich text?"),
+                    _(@"Convert"), _(@"Cancel"), nil,
+                    [self window], self,
+                    @selector(_convertForAttachingSheetDidEnd:returnCode:contextInfo:),
+                    NULL, NULL,
+                    @"%@", _(@"Files can only be attached to rich text. The document keeps its text and gets the rich text font."));
+}
+
+- (void) _convertForAttachingSheetDidEnd:(NSWindow *)sheet
+                              returnCode:(NSInteger)returnCode
+                             contextInfo:(void *)contextInfo
+{
+  [sheet orderOut:nil];
+  if (returnCode != NSAlertDefaultReturn) {
+    return;
+  }
+  [self _chooseAndAttachFiles];
+}
+
+/* A plain text document becomes rich text only once there is something
+ * to attach. */
+- (void) _chooseAndAttachFiles
 {
   NSOpenPanel *panel = [NSOpenPanel openPanel];
+  NSTextView *textView = [self firstTextView];
+  NSMutableAttributedString *attachments;
+  NSString *unreadable = nil;
+  NSRange selectionRange;
+
   [panel setCanChooseDirectories:YES];
   [panel setAllowsMultipleSelection:YES];
-  if ([panel runModal]) {
-    NSArray *paths = [panel filenames];
-    NSTextView *textView = [self firstTextView];
-    NSMutableAttributedString *attachments = [[NSMutableAttributedString alloc] init];
-          
-    for (NSString *path in paths) {
-      NSFileWrapper *wrapper = [[NSFileWrapper alloc] initWithPath:path];
+  if ([panel runModal] != NSOKButton) {
+    return;
+  }
 
-      if (wrapper) {
-        NSTextAttachment *attachment = [[NSTextAttachment alloc] initWithFileWrapper:wrapper];
-        [attachments appendAttributedString:[NSAttributedString attributedStringWithAttachment:attachment]];
-        [wrapper release];
-        [attachment release];
-      } else {
-        NSLog(@"error adding: %@", path);
-      }
-    }
-          
-    if ([attachments length] > 0) {
-      if (!isRichText) {
-        [self _setRichTextAndMarkEdited:YES];
-      }
+  attachments = [[[NSMutableAttributedString alloc] init] autorelease];
+  for (NSString *path in [panel filenames]) {
+    NSFileWrapper *wrapper = [[[NSFileWrapper alloc] initWithPath:path] autorelease];
+    NSTextAttachment *attachment;
 
-      NSRange selectionRange = [textView selectedRange];
-      if ([textView shouldChangeTextInRange:selectionRange replacementString:[attachments string]]) {
-        [[textView textStorage] replaceCharactersInRange:selectionRange withAttributedString:attachments];
-        [textView didChangeText];
-      }
+    if (wrapper == nil) {
+      unreadable = path;
+      break;
     }
-    [attachments release];
+    attachment = [[[NSTextAttachment alloc] initWithFileWrapper:wrapper] autorelease];
+    [attachments appendAttributedString:
+                   [NSAttributedString attributedStringWithAttachment:attachment]];
+  }
+  if (unreadable != nil) {
+    NSBeginAlertSheet([NSString stringWithFormat:
+                        _(@"The file \"%@\" could not be attached."),
+                        [unreadable lastPathComponent]],
+                      _(@"OK"), nil, nil,
+                      [self window], nil, NULL, NULL, NULL,
+                      @"%@", _(@"It could not be read. No files were attached."));
+    return;
+  }
+
+  if (!isRichText) {
+    [self _setRichTextAndMarkEdited:YES];
+  }
+  selectionRange = [textView selectedRange];
+  if ([textView shouldChangeTextInRange:selectionRange replacementString:[attachments string]]) {
+    [[textView textStorage] replaceCharactersInRange:selectionRange withAttributedString:attachments];
+    [textView didChangeText];
+    [undoManager setActionName:_(@"Attach Files")];
   }
 }
 

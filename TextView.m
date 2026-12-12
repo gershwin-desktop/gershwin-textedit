@@ -26,6 +26,32 @@
   return result;
 }
 
+/* Plain text has one font and no paragraph formatting, so the commands
+ * that format part of the text or show the ruler are off there. */
+static BOOL IsRichTextOnly(SEL action)
+{
+  return sel_isEqual(action, @selector(toggleRuler:))
+    || sel_isEqual(action, @selector(copyRuler:))
+    || sel_isEqual(action, @selector(pasteRuler:))
+    || sel_isEqual(action, @selector(alignLeft:))
+    || sel_isEqual(action, @selector(alignCenter:))
+    || sel_isEqual(action, @selector(alignRight:))
+    || sel_isEqual(action, @selector(alignJustified:))
+    || sel_isEqual(action, @selector(underline:))
+    || sel_isEqual(action, @selector(pasteFont:))
+    || sel_isEqual(action, @selector(orderFrontLinkPanel:))
+    || sel_isEqual(action, @selector(orderFrontStylesPanel:))
+    || sel_isEqual(action, @selector(performStylesPanelAction:));
+}
+
+- (BOOL) validateUserInterfaceItem:(id<NSValidatedUserInterfaceItem>)item
+{
+  if (![self isRichText] && IsRichTextOnly([item action])) {
+    return NO;
+  }
+  return [super validateUserInterfaceItem:item];
+}
+
 /* Runs NSTextView's implementation of the action with the undo name set
  * for the changes it makes. An action run by another one, like delete:
  * by cut:, keeps the name of the one the user chose. */
