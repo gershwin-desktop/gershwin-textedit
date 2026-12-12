@@ -117,3 +117,15 @@
 
 /* Message of the sheet asking whether to save an edited document */
 "Your changes will be lost if you don't save them." = "Your changes will be lost if you don't save them.";
+
+/* Title of the alert shown when quitting with several edited documents; %lu is their number */
+"You have %lu TextEdit documents with unsaved changes. Do you want to review these changes before quitting?" = "You have %lu TextEdit documents with unsaved changes. Do you want to review these changes before quitting?";
+
+/* Message of the alert shown when quitting with several edited documents */
+"If you don't review your documents, all your changes will be lost." = "If you don't review your documents, all your changes will be lost.";
+
+/* Button that goes through the edited documents one by one before quitting */
+"Review Changes..." = "Review Changes...";
+
+/* Button that quits without saving the edited documents */
+"Discard Changes" = "Discard Changes";

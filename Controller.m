@@ -22,6 +22,8 @@
 #import "StylesPanel.h"
 
 @interface Controller ()
+- (NSArray *) _editedDocuments;
+- (void) _reviewNextEditedDocument;
 - (void) _moveCloseToDocumentMenu;
 - (NSMenu *) _appMenu;
 - (void) _addMenuSeparators;
@@ -45,64 +47,80 @@
   }
 }
 
-/* 
-   If return type is not the same as in AppKit/NSApplication.h runtime
-   warning emitted like this: "Calling [...] with incorrect signature.
-   Method has ..., selector has ..."
-*/
-//- (BOOL) applicationShouldTerminate: (NSApplication *)app
-- (NSApplicationTerminateReply) applicationShouldTerminate:(NSApplication *)app;
+- (NSArray *) _editedDocuments
 {
-  NSArray  *windows = [app windows];
-  unsigned count = [windows count];
-  BOOL     needsSaving = NO;
+  NSMutableArray *edited = [NSMutableArray array];
 
-  // Determine if there are any unsaved documents...
-  while (!needsSaving && count--)
-    {
-      NSWindow	*window = [windows objectAtIndex: count];
-      Document	*document = [Document documentForWindow: window];
-      
-      if (document && [document isDocumentEdited])
-        needsSaving = YES;
+  for (NSWindow *window in [NSApp orderedWindows]) {
+    Document *document = [Document documentForWindow:window];
+
+    if (document && [document isDocumentEdited]) {
+      [edited addObject:document];
     }
+  }
+  return edited;
+}
 
-  if (needsSaving)
-    {
-      int choice = NSRunAlertPanel 
-        (NSLocalizedString (@"Quit", @"Title of alert panel which comes up when user chooses Quit and there are unsaved documents."), 
-         NSLocalizedString (@"You have unsaved documents.", @"Message in the alert panel which comes up when user chooses Quit and there are unsaved documents."), 
-         NSLocalizedString (@"Review Unsaved", @"Choice (on a button) given to user which allows him/her to review all unsaved documents if he/she quits the application without saving them all first."), 
-         NSLocalizedString (@"Quit Anyway", @"Choice (on a button) given to user which allows him/her to quit the application even though there are unsaved documents."), 
-         NSLocalizedString (@"Cancel", @"Button choice allowing user to cancel.")
-         );
+- (NSApplicationTerminateReply) applicationShouldTerminate:(NSApplication *)app
+{
+  NSArray *edited = [self _editedDocuments];
+  NSInteger choice;
 
-      if (choice == NSAlertOtherReturn)
-        {	/* Cancel */
-          return NO;
-        }
-      else if (choice != NSAlertAlternateReturn)
-        {	/* Review unsaved; Quit Anyway falls through */
-          count = [windows count];
+  if ([edited count] == 0) {
+    [Preferences saveDefaults];
+    return NSTerminateNow;
+  }
 
-          while (count--)
-            {
-              NSWindow *window = [windows objectAtIndex: count];
-              Document *document = [Document documentForWindow: window];
-            
-              if (document)
-                {
-                  [window makeKeyAndOrderFront: nil];
-                
-                  if (![document canCloseDocument])
-                    return NO;
-                }
-            }
-        }
+  /* A single document asks in its own sheet, as closing it would. */
+  if ([edited count] > 1) {
+    choice = NSRunAlertPanel(
+      [NSString stringWithFormat:
+                  _(@"You have %lu TextEdit documents with unsaved changes. Do you want to review these changes before quitting?"),
+                (unsigned long)[edited count]],
+      @"%@",
+      _(@"Review Changes..."), _(@"Discard Changes"), _(@"Cancel"),
+      _(@"If you don't review your documents, all your changes will be lost."));
+
+    if (choice == NSAlertOtherReturn) {
+      return NSTerminateCancel;
     }
+    if (choice == NSAlertAlternateReturn) {
+      [Preferences saveDefaults];
+      return NSTerminateNow;
+    }
+  }
 
-  [Preferences saveDefaults];
-  return YES;
+  [self _reviewNextEditedDocument];
+  return NSTerminateLater;
+}
+
+/* Each answer comes from a sheet, so the documents are reviewed one after
+ * the other from its reply, and the application quits after the last. */
+- (void) _reviewNextEditedDocument
+{
+  Document *document = [[self _editedDocuments] firstObject];
+
+  if (document == nil) {
+    [Preferences saveDefaults];
+    [NSApp replyToApplicationShouldTerminate:YES];
+    return;
+  }
+  [document canCloseDocumentWithDelegate:self
+                     shouldCloseSelector:@selector(_document:shouldCloseForQuit:contextInfo:)
+                             contextInfo:NULL];
+}
+
+- (void) _document:(Document *)document
+shouldCloseForQuit:(BOOL)shouldClose
+       contextInfo:(void *)contextInfo
+{
+  if (!shouldClose) {
+    [NSApp replyToApplicationShouldTerminate:NO];
+    return;
+  }
+  /* Closing the window directly skips the question just answered. */
+  [[document window] close];
+  [self _reviewNextEditedDocument];
 }
 
 - (BOOL) application:(NSApplication *)sender openFile:(NSString *)filename
