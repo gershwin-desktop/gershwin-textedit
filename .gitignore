@@ -4,3 +4,6 @@ obj
 *.o
 *.m.d
 tags
+Tests/*/GNUmakefile
+Tests/*.log
+Tests/*.sum

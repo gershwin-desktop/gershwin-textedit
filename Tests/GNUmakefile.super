@@ -1,0 +1,5 @@
+# Included by the makefile gnustep-tests generates in each test directory.
+# The tests exercise TextEdit's own classes, which use AppKit, and include
+# its headers from the source directory two levels up.
+ADDITIONAL_INCLUDE_DIRS += -I../..
+ADDITIONAL_TOOL_LIBS += -lgnustep-gui

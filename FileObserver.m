@@ -5,16 +5,21 @@
 {
   self = [super init];
   files = [[NSMutableDictionary alloc] init];
-  delegate = [del retain];
+  delegate = del;
   return self;
 }
 
 - (void) dealloc
 {
-  [NSObject cancelPreviousPerformRequestsWithTarget:self];
-  [delegate release];
   [files release];
   [super dealloc];
+}
+
+- (void) invalidate
+{
+  [NSObject cancelPreviousPerformRequestsWithTarget:self];
+  [files removeAllObjects];
+  delegate = nil;
 }
 
 - (void) observeFile:(NSString*) file
@@ -32,7 +37,11 @@
   NSFileManager *fm = [NSFileManager defaultManager];
   BOOL check = YES;
 
-  if ([NSApp isActive]) check = NO;
+  /* The observed files are edited in other applications, so they can
+   * only change while TextEdit is in the background. */
+  if ([NSApp isActive]) {
+    check = NO;
+  }
 
   if (check) {
     for (NSString *file in [files allKeys]) {

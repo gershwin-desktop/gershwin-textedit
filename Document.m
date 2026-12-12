@@ -1218,7 +1218,11 @@ static BOOL hyphenationSupported(void)
 {
   NSWindow	*window = [self window];
   
-  if (_lastMainWindow == window) _lastMainWindow = nil;
+  if (_lastMainWindow == window) {
+    _lastMainWindow = nil;
+  }
+
+  [fileObserver invalidate];
 
   [window setDelegate: nil];
   [self release];
