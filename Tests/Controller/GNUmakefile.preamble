@@ -1,0 +1,1 @@
+findmenu_OBJC_FILES += $(TEXTEDIT_SOURCES)

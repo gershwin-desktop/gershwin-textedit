@@ -35,12 +35,11 @@
 
 #import "Document.h"
 #import "MultiplePageView.h"
-#import "TextFinder.h"
 #import "TextView.h"
 #import "Preferences.h"
 
 @interface Document ()
-- (void)_enableUndoOnTextView:(NSTextView *)textView;
+- (void)_configureTextView:(NSTextView *)textView;
 - (void)showWindow;
 - (void)_setRichTextAndMarkEdited:(BOOL)flag;
 - (BOOL)_saveDocumentShowingPanel:(BOOL)showSavePanel asCopy:(BOOL)asCopy;
@@ -70,14 +69,17 @@ UntitledDocumentTitle(NSUInteger number)
 {
   NSTextView *textView = [self firstTextView];
   [textView setUsesFontPanel:YES];
-  [self _enableUndoOnTextView:textView];
+  [self _configureTextView:textView];
   [self setRichText:![[Preferences objectForKey:RichText] boolValue]];
   [self setHyphenationFactor:0.0];
 }
 
-- (void)_enableUndoOnTextView:(NSTextView *)textView
+/* Every page in Wrap to Page mode has its own text view, so each new one
+ * is set up here. */
+- (void)_configureTextView:(NSTextView *)textView
 {
   [textView setAllowsUndo:YES];
+  [textView setUsesFindPanel:YES];
   [textView setDelegate:self];
 }
 
@@ -503,7 +505,7 @@ UntitledDocumentTitle(NSUInteger number)
   [textView setVerticallyResizable:NO];
   [pagesView addSubview:textView];
   [[self layoutManager] addTextContainer:textContainer];
-  [self _enableUndoOnTextView:textView];
+  [self _configureTextView:textView];
   [textView release];
   [textContainer release];
 }
@@ -585,7 +587,7 @@ UntitledDocumentTitle(NSUInteger number)
     [scrollView setDocumentView:textView];
     [scrollView setHasHorizontalScroller:NO];
 
-    [self _enableUndoOnTextView:textView];
+    [self _configureTextView:textView];
 
     [textView release];
     [textContainer release];
@@ -1002,44 +1004,6 @@ static BOOL hyphenationSupported(void)
 {
   [self openWithEncodingAccessory:YES];
 }
-
-/* Find submenu commands */
-
-- (void) orderFrontFindPanel:(id)sender
-{
-  [[self firstTextView] performFindPanelAction:sender];
-  // [[TextFinder sharedInstance] orderFrontFindPanel: sender];
-}
-
-- (void) findNext:(id)sender
-{
-  [[self firstTextView] performFindPanelAction:sender];
-  // [[TextFinder sharedInstance] findNext: sender];
-}
-
-- (void) findPrevious:(id)sender
-{
-  [[self firstTextView] performFindPanelAction:sender];
- // [[TextFinder sharedInstance] findPrevious: sender];
-}
-
-- (void) enterSelection:(id)sender
-{
-  [[self firstTextView] performFindPanelAction:sender];
-  // NSRange range = [[self firstTextView] selectedRange];
-  // if (range.length) {
-  //   [[TextFinder sharedInstance] setFindString:[[textStorage string] substringWithRange:range]];
-  // } else {
-  //   NSBeep ();
-  // }
-}
-
-- (void) jumpToSelection:(id)sender
-{
-  NSTextView *textView = [self firstTextView];
-  [textView scrollRangeToVisible: [textView selectedRange]];
-}
-
 
 - (NSString *) displayName
 {

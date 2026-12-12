@@ -260,6 +260,8 @@ shouldCloseForQuit:(BOOL)shouldClose
     [redoItem release];
   }
 
+  NSMenu *findMenu = [[editMenu itemWithTitle:@"Find"] submenu];
+  [Controller setUpFindMenu:findMenu];
   [self _moveCloseToDocumentMenu];
   [self _addMenuSeparators];
 }
@@ -284,6 +286,47 @@ shouldCloseForQuit:(BOOL)shouldClose
   idx = [windowsMenu indexOfItemWithTitle:@"Close Window"];
   if (idx >= 0) {
     [windowsMenu removeItemAtIndex:idx];
+  }
+}
+
+/* The Find items send the text view's own find panel action, which
+ * reads the action from the item's tag, so the tags are set here from the
+ * commands the items were made for rather than trusted from the model.
+ * The text view then also enables each item, so Find Next waits for a
+ * search string and Use Selection for Find for a selection. */
++ (void) setUpFindMenu:(NSMenu *)findMenu
+{
+  for (NSMenuItem *item in [findMenu itemArray]) {
+    SEL action = [item action];
+    NSInteger tag;
+    NSString *title;
+
+    if (sel_isEqual(action, @selector(orderFrontFindPanel:))) {
+      tag = NSFindPanelActionShowFindPanel;
+      title = _(@"Find...");
+    }
+    else if (sel_isEqual(action, @selector(findNext:))) {
+      tag = NSFindPanelActionNext;
+      title = _(@"Find Next");
+    }
+    else if (sel_isEqual(action, @selector(findPrevious:))) {
+      tag = NSFindPanelActionPrevious;
+      title = _(@"Find Previous");
+    }
+    else if (sel_isEqual(action, @selector(enterSelection:))) {
+      tag = NSFindPanelActionSetFindString;
+      title = _(@"Use Selection for Find");
+    }
+    else {
+      if (sel_isEqual(action, @selector(jumpToSelection:))) {
+        [item setTitle:_(@"Jump to Selection")];
+        [item setAction:@selector(centerSelectionInVisibleArea:)];
+      }
+      continue;
+    }
+    [item setTitle:title];
+    [item setTag:tag];
+    [item setAction:@selector(performFindPanelAction:)];
   }
 }
 

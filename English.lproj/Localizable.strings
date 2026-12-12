@@ -147,3 +147,18 @@
 
 /* Message of the alert shown when an attachment cannot be opened */
 "Attachments can be opened once the document has been saved." = "Attachments can be opened once the document has been saved.";
+
+/* Edit > Find menu item that shows the Find panel */
+"Find..." = "Find...";
+
+/* Edit > Find menu item */
+"Find Next" = "Find Next";
+
+/* Edit > Find menu item */
+"Find Previous" = "Find Previous";
+
+/* Edit > Find menu item that searches for the selected text */
+"Use Selection for Find" = "Use Selection for Find";
+
+/* Edit > Find menu item that scrolls the selection into view */
+"Jump to Selection" = "Jump to Selection";

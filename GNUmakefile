@@ -25,13 +25,11 @@ TextEdit_RESOURCE_FILES= \
 TextEdit_LOCALIZED_RESOURCE_FILES= \
 	Document.gorm \
 	Edit.gorm \
-	FindPanel.gorm \
 	LinkPanel.gorm \
 	Info.gorm \
 	StylesPanel.gorm \
 	EncodingAccessory.gorm \
 	Preferences.gorm \
-	FindPanel.strings \
 	Localizable.strings
 
 TextEdit_LANGUAGES= English
@@ -47,7 +45,6 @@ TextEdit_HEADER_FILES= \
 	Preferences.h \
 	ScalingScrollView.h \
 	TextView.h \
-	TextFinder.h \
 	StylesPanel.h \
 	FileObserver.h
 
@@ -60,7 +57,6 @@ TextEdit_OBJC_FILES= \
 	Preferences.m \
 	ScalingScrollView.m \
 	TextView.m \
-	TextFinder.m \
 	StylesPanel.m \
 	FileObserver.m \
 	STScriptingSupport.m

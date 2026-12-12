@@ -9,4 +9,4 @@ ADDITIONAL_TOOL_LIBS += -lgnustep-gui
 TEXTEDIT_SOURCES = $(addprefix ../../, \
 	Controller.m Document.m Document+scripting.m DocumentReadWrite.m \
 	MultiplePageView.m Preferences.m ScalingScrollView.m TextView.m \
-	TextFinder.m StylesPanel.m FileObserver.m STScriptingSupport.m)
+	StylesPanel.m FileObserver.m STScriptingSupport.m)
