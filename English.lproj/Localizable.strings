@@ -31,9 +31,6 @@
 /* Button choice which allows the user to abort the save of a document which is being closed. */
 "Don't Save" = "Don't Save";
 
-/* Title of alert indicating file couldn't be reverted */
-"Couldn't Revert" = "Couldn't Revert";
-
 /* Menu item to make the current document rich text */
 "&Make Rich Text" = "&Make Rich Text";
 
@@ -49,14 +46,8 @@
 /* Title of save and alert panels when saving RTFD */
 "Save RTFD" = "Save RTFD";
 
-/* Message confirming revert of specified document name. */
-"Revert to saved version of %@?" = "Revert to saved version of %@?";
-
 /* Title of save and alert panels when saving RTF */
 "Save RTF" = "Save RTF";
-
-/* Message indicating file couldn't be reverted. */
-"Couldn't revert to saved version of %@." = "Couldn't revert to saved version of %@.";
 
 /* Menu item to cause text to be laid out to size of the window */
 "&Wrap to Window" = "&Wrap to Window";
@@ -94,9 +85,6 @@
 /* Menu item to make the current document plain text */
 "&Make Plain Text" = "&Make Plain Text";
 
-/* Title of alert confirming revert */
-"Revert" = "Revert";
-
 /* Button allowing user to abort opening multiple files after one couldn't be opened */
 "Abort" = "Abort";
 
@@ -129,3 +117,18 @@
 
 /* Message of the sheet confirming Make Plain Text */
 "Making a rich text document plain will lose all text styles (such as fonts and colors) and attachments." = "Making a rich text document plain will lose all text styles (such as fonts and colors) and attachments.";
+
+/* Title of the sheet confirming Revert To Saved; %@ is the name of the document */
+"Do you want to revert to the most recently saved version of the document \"%@\"?" = "Do you want to revert to the most recently saved version of the document \"%@\"?";
+
+/* Message of the sheet confirming Revert To Saved */
+"Your current changes will be lost." = "Your current changes will be lost.";
+
+/* Button that reverts the document to its saved version */
+"Revert" = "Revert";
+
+/* Title of the sheet shown when Revert To Saved fails; %@ is the name of the document */
+"The document \"%@\" could not be reverted." = "The document \"%@\" could not be reverted.";
+
+/* Message of the sheet shown when Revert To Saved fails */
+"The saved version could not be read." = "The saved version could not be read.";

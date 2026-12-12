@@ -44,6 +44,7 @@
 - (void)showWindow;
 - (void)_setRichTextAndMarkEdited:(BOOL)flag;
 - (BOOL)_saveDocumentShowingPanel:(BOOL)showSavePanel asCopy:(BOOL)asCopy;
+- (BOOL)_reloadFromDocumentFileWithEncoding:(int)encoding;
 @end
 
 static NSWindow* _lastMainWindow;
@@ -862,27 +863,48 @@ static BOOL hyphenationSupported(void)
 
 - (void) revert:(id)sender
 {
-  if (documentName) {
-    NSString *fileName = [documentName lastPathComponent];
-    int choice = NSRunAlertPanel(_(@"Revert"), 
-                                 _(@"Revert to saved version of %@?"), 
-                                 _(@"OK"),
-                                 _(@"Cancel"),
-                                 nil,
-                                 fileName);
-    if (choice == NSAlertDefaultReturn) {
-      if (![self loadFromPath: documentName encoding: encodingIfPlainText]) {
-        NSRunAlertPanel(_(@"Couldn't Revert"), 
-                        _(@"Couldn't revert to saved version of %@."), 
-                        _(@"OK"),
-                        nil,
-                        nil,
-                        documentName);
-      } else {
-        [self setDocumentEdited: NO];
-      }
-    }
+  if (documentName == nil) {
+    return;
   }
+  NSBeginAlertSheet([NSString stringWithFormat:
+                      _(@"Do you want to revert to the most recently saved version of the document \"%@\"?"),
+                      [self displayName]],
+                    _(@"Revert"), _(@"Cancel"), nil,
+                    [self window], self, NULL,
+                    @selector(_revertSheetDidDismiss:returnCode:contextInfo:),
+                    NULL,
+                    @"%@", _(@"Your current changes will be lost."));
+}
+
+- (void) _revertSheetDidDismiss:(NSWindow *)sheet
+                     returnCode:(NSInteger)returnCode
+                    contextInfo:(void *)contextInfo
+{
+  if (returnCode != NSAlertDefaultReturn) {
+    return;
+  }
+  if (![self _reloadFromDocumentFileWithEncoding:encodingIfPlainText]) {
+    NSBeginAlertSheet([NSString stringWithFormat:
+                        _(@"The document \"%@\" could not be reverted."),
+                        [self displayName]],
+                      _(@"OK"), nil, nil,
+                      [self window], nil, NULL, NULL, NULL,
+                      @"%@", _(@"The saved version could not be read."));
+    return;
+  }
+  [self setDocumentEdited:NO];
+}
+
+/* The undo stack refers to ranges of the text being replaced, so it is
+ * cleared; undoing into the new text would corrupt it. */
+- (BOOL) _reloadFromDocumentFileWithEncoding:(int)encoding
+{
+  if (![self loadFromPath:documentName encoding:encoding]) {
+    return NO;
+  }
+  [undoManager removeAllActions];
+  [[self firstTextView] setSelectedRange:NSMakeRange(0, 0)];
+  return YES;
 }
 
 /* Goes through the window's close button, so an edited document asks
@@ -910,8 +932,7 @@ static BOOL hyphenationSupported(void)
 - (void) reread:(id)sender
 {
   if (documentName && !isDocumentEdited) {
-    [self loadFromPath:documentName encoding:documentEncoding];
-    [[self firstTextView] setSelectedRange:NSMakeRange(0, 0)];
+    [self _reloadFromDocumentFileWithEncoding:documentEncoding];
   }
 }
 
@@ -1694,41 +1715,34 @@ validateToggleItem (NSMenuItem *aCell, BOOL useFirst,
 /* Menu validation */
 - (BOOL) validateMenuItem:(NSMenuItem *)aCell
 {
-  SEL			action = [aCell action];
-#ifdef GNUSTEP
-  const char	*sel_name = sel_getName (action);
+  SEL action = [aCell action];
 
-  if (!strcmp (sel_name, sel_getName (@selector (undo:)))) {
+  if (sel_isEqual(action, @selector(undo:))) {
     [aCell setTitle:[undoManager undoMenuItemTitle]];
     return [undoManager canUndo];
-  } else if (!strcmp (sel_name, sel_getName (@selector (redo:)))) {
-    [aCell setTitle:[undoManager redoMenuItemTitle]];
-    return [undoManager canRedo];
-  } else if (!strcmp (sel_name, sel_getName (@selector (toggleRich:)))) {
-    validateToggleItem (aCell, [self isRichText], _(@"&Make Plain Text"), _(@"&Make Rich Text"));
-  } else if (!strcmp (sel_name, sel_getName (@selector (togglePageBreaks:)))) {
-    validateToggleItem (aCell, [self hasMultiplePages], _(@"&Wrap to Window"), _(@"&Wrap to Page"));
-  } else if (!strcmp (sel_name, sel_getName (@selector (toggleHyphenation:)))) {
-    if (!hyphenationSupported())	// Disable it
-      return NO;
-    validateToggleItem (aCell, ([self hyphenationFactor] > 0.0), _(@"Disallow &Hyphenation"), _(@"Allow &Hyphenation"));
   }
-#else
-  if (action == @selector(undo:)) {
-    [aCell setTitle:[undoManager undoMenuItemTitle]];
-    return [undoManager canUndo];
-  } else if (action == @selector(redo:)) {
+  if (sel_isEqual(action, @selector(redo:))) {
     [aCell setTitle:[undoManager redoMenuItemTitle]];
     return [undoManager canRedo];
-  } else if (action == @selector(toggleRich:)) {
+  }
+  if (sel_isEqual(action, @selector(revert:))) {
+    return documentName != nil && isDocumentEdited;
+  }
+  if (sel_isEqual(action, @selector(reread:))) {
+    return documentName != nil && !isDocumentEdited;
+  }
+  if (sel_isEqual(action, @selector(toggleRich:))) {
     validateToggleItem(aCell, [self isRichText], _(@"&Make Plain Text"), _(@"&Make Rich Text"));
-  } else if (action == @selector(togglePageBreaks:)) {
+  }
+  else if (sel_isEqual(action, @selector(togglePageBreaks:))) {
     validateToggleItem(aCell, [self hasMultiplePages], _(@"&Wrap to Window"), _(@"&Wrap to Page"));
-  } else if (action == @selector(toggleHyphenation:)) {
-    if (!hyphenationSupported()) return NO; /* Disable it... */
+  }
+  else if (sel_isEqual(action, @selector(toggleHyphenation:))) {
+    if (!hyphenationSupported()) {
+      return NO;
+    }
     validateToggleItem(aCell, ([self hyphenationFactor] > 0.0), _(@"Disallow &Hyphenation"), _(@"Allow &Hyphenation"));
   }
-#endif
   return YES;
 }
 
