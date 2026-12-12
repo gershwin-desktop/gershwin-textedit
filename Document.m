@@ -997,15 +997,17 @@ static BOOL hyphenationSupported(void)
 
         if (![Document openDocumentWithPath:filename encoding:flag ? [[encodingPopupButton selectedItem] tag] : UnknownStringEncoding])
           {
-            NSString *alternate = (cnt + 1 == numFiles) ? nil : _(@"Abort");
-            unsigned choice = NSRunAlertPanel(_(@"File system error"), 
-                                              _(@"Couldn't open file %@."), 
-                                              _(@"OK"),
-                                              alternate,
-                                              nil,
-                                              filename);
-            if (choice == NSCancelButton)
+            BOOL moreToOpen = (cnt + 1 < numFiles);
+            NSInteger choice = NSRunAlertPanel(
+              [NSString stringWithFormat:_(@"The document \"%@\" could not be opened."),
+                        [filename lastPathComponent]],
+              @"%@", moreToOpen ? _(@"Continue") : _(@"OK"),
+              moreToOpen ? _(@"Stop") : nil, nil,
+              _(@"The file could not be read, or it is not a text document."));
+
+            if (choice == NSAlertAlternateReturn) {
               break;
+            }
           }
       }
   }
@@ -1170,8 +1172,10 @@ static BOOL hyphenationSupported(void)
         encodingForSaving = NSUTF8StringEncoding;
 
       if (haveToChangeType) {
-        NSRunAlertPanel(_( @"Save Plain Text"), 
-                        _(@"Document can no longer be saved using its original %@ encoding. Please choose another encoding (%@ is one possibility)."), 
+        NSRunAlertPanel([NSString stringWithFormat:
+                                    _(@"The document can no longer be saved as %@."),
+                                  [NSString localizedNameOfStringEncoding: encodingIfPlainText]],
+                        _(@"It contains characters that %@ cannot represent. Choose another encoding, such as %@."),
                         _(@"OK"),
                         nil,
                         nil,
@@ -1219,13 +1223,14 @@ static BOOL hyphenationSupported(void)
       return YES;
 
     } else {
-      NSRunAlertPanel(@"Couldn't Save",
-                      _(@"Couldn't save document as %@."),
-                      _(@"OK"),
-                      nil,
-                      nil,
-                      nameForSaving);
-      nameForSaving = nil;
+      /* The Save panel comes up again with the name that failed, so a
+       * different folder or name can be chosen for it. */
+      NSRunAlertPanel([NSString stringWithFormat:
+                                  _(@"The document \"%@\" could not be saved as \"%@\"."),
+                                [self displayName], [nameForSaving lastPathComponent]],
+                      @"%@", _(@"OK"), nil, nil,
+                      _(@"You may not have permission to write to its folder, or the disk may be full."));
+      showSavePanel = YES;
     }
   }
   return YES;
@@ -1391,9 +1396,10 @@ doubleClickedOnCell: (id <NSTextAttachmentCell>)cell
     NSString	*fullPath = [documentName stringByAppendingPathComponent:name];
 
     if (![fm fileExistsAtPath: fullPath]) {
-      NSRunAlertPanel (_(@"Unable to open attachement"), 
-                       _(@"Did you save this document first?"), 
-                       _(@"OK"), nil, nil);
+      NSRunAlertPanel([NSString stringWithFormat:
+                                  _(@"The attachment \"%@\" could not be opened."), name],
+                      @"%@", _(@"OK"), nil, nil,
+                      _(@"Attachments can be opened once the document has been saved."));
       return;
     }
 

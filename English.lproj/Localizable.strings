@@ -58,17 +58,8 @@
 /* Encoding popup entry indicating default encoding */
 "Default" = "Default";
 
-/* Title of alert indicating file couldn't be opened */
-"File system error" = "File system error";
-
 /* Button choice which allows the user to save the document. */
 "Save" = "Save";
-
-/* Message indicating document couldn't be saved under the given name. */
-"Couldn't save document as %@." = "Couldn't save document as %@.";
-
-/* Message indicating file couldn't be opened. */
-"Couldn't open file %@." = "Couldn't open file %@.";
 
 /* Button choice allowing user to cancel. */
 "Cancel" = "Cancel";
@@ -79,14 +70,8 @@
 /* Menu item to allow hyphenation in the document */
 "Allow &Hyphenation" = "Allow &Hyphenation";
 
-/* Contents of alert panel informing user that the file's string encoding needs to be changed */
-"Document can no longer be saved using its original %@ encoding. Please choose another encoding (%@ is one possibility)." = "Document can no longer be saved using its original %@ encoding. Please choose another encoding (%@ is one possibility).";
-
 /* Menu item to make the current document plain text */
 "&Make Plain Text" = "&Make Plain Text";
-
-/* Button allowing user to abort opening multiple files after one couldn't be opened */
-"Abort" = "Abort";
 
 /* OK. */
 "OK" = "OK";
@@ -132,3 +117,33 @@
 
 /* Message of the sheet shown when Revert To Saved fails */
 "The saved version could not be read." = "The saved version could not be read.";
+
+/* Title of the alert shown when a file cannot be opened; %@ is its name */
+"The document \"%@\" could not be opened." = "The document \"%@\" could not be opened.";
+
+/* Message of the alert shown when a file cannot be opened */
+"The file could not be read, or it is not a text document." = "The file could not be read, or it is not a text document.";
+
+/* Button that goes on opening the remaining chosen files after one failed */
+"Continue" = "Continue";
+
+/* Button that stops opening the remaining chosen files after one failed */
+"Stop" = "Stop";
+
+/* Title of the alert shown when a plain text document no longer fits its encoding; %@ is the encoding */
+"The document can no longer be saved as %@." = "The document can no longer be saved as %@.";
+
+/* Message of that alert; the first %@ is the old encoding, the second one that works */
+"It contains characters that %@ cannot represent. Choose another encoding, such as %@." = "It contains characters that %@ cannot represent. Choose another encoding, such as %@.";
+
+/* Title of the alert shown when saving fails; the first %@ is the document, the second the file name */
+"The document \"%@\" could not be saved as \"%@\"." = "The document \"%@\" could not be saved as \"%@\".";
+
+/* Message of the alert shown when saving fails */
+"You may not have permission to write to its folder, or the disk may be full." = "You may not have permission to write to its folder, or the disk may be full.";
+
+/* Title of the alert shown when an attachment cannot be opened; %@ is its name */
+"The attachment \"%@\" could not be opened." = "The attachment \"%@\" could not be opened.";
+
+/* Message of the alert shown when an attachment cannot be opened */
+"Attachments can be opened once the document has been saved." = "Attachments can be opened once the document has been saved.";
