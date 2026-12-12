@@ -9,7 +9,9 @@
 #define DeleteBackup @"DeleteBackup"
 #define AppendBOM @"AppendBOM"
 #define SaveFilesWritable @"SaveFilesWritable"
-#define RichText @"RichText"
+/* YES when new documents are rich text. The old RichText key held the
+ * opposite of its name and is not read. */
+#define RichText @"RichTextForNewDocuments"
 #define ShowPageBreaks @"ShowPageBreaks"
 #define WindowWidth @"WidthInChars"
 #define WindowHeight @"HeightInChars"

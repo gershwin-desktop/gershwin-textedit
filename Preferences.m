@@ -138,7 +138,8 @@ static void showFontInField(NSFont *font, NSTextField *field)
   [deleteBackupMatrix selectCellWithTag:[[displayedValues objectForKey:DeleteBackup] boolValue] ? 1 : 0];
   [saveFilesWritableButton setState: [[displayedValues objectForKey: SaveFilesWritable] boolValue]];
   [appendBOMButton setState: [[displayedValues objectForKey: AppendBOM] boolValue]];
-  [richTextMatrix selectCellWithTag: [[displayedValues objectForKey: RichText] boolValue] ? 1 : 0];
+  /* The matrix tags its Rich text cell 0 and its Plain text cell 1. */
+  [richTextMatrix selectCellWithTag: [[displayedValues objectForKey: RichText] boolValue] ? 0 : 1];
   [showPageBreaksButton setState: [[displayedValues objectForKey: ShowPageBreaks] boolValue]];
 
   [windowWidthField setIntValue: [[displayedValues objectForKey: WindowWidth] intValue]];
@@ -161,7 +162,7 @@ static void showFontInField(NSFont *font, NSTextField *field)
 
   [displayedValues setObject:([[deleteBackupMatrix selectedCell] tag] ? yes : no)
                       forKey:DeleteBackup];
-  [displayedValues setObject:([[richTextMatrix selectedCell] tag] ? yes : no)
+  [displayedValues setObject:([[richTextMatrix selectedCell] tag] == 0 ? yes : no)
                       forKey:RichText];
   [displayedValues setObject:([saveFilesWritableButton state] ? yes : no)
                       forKey:SaveFilesWritable];
