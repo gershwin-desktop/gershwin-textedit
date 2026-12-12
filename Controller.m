@@ -236,7 +236,31 @@
     [redoItem release];
   }
 
+  [self _moveCloseToDocumentMenu];
   [self _addMenuSeparators];
+}
+
+/* Closing belongs with the other commands that act on the document, so
+ * Command-W sits on Document > Close; Windows keeps only the commands
+ * that arrange windows, and no shortcut is bound twice.
+ */
+- (void) _moveCloseToDocumentMenu
+{
+  NSMenu *mainMenu = [NSApp mainMenu];
+  NSMenu *documentMenu = [[mainMenu itemWithTitle:@"Document"] submenu];
+  NSMenu *windowsMenu = [[mainMenu itemWithTitle:@"Windows"] submenu];
+  NSMenuItem *closeItem = (NSMenuItem *)[documentMenu itemWithTitle:@"Close"];
+  NSInteger idx;
+
+  if (closeItem == nil) {
+    return;
+  }
+  [closeItem setKeyEquivalent:@"w"];
+  [closeItem setKeyEquivalentModifierMask:NSCommandKeyMask];
+  idx = [windowsMenu indexOfItemWithTitle:@"Close Window"];
+  if (idx >= 0) {
+    [windowsMenu removeItemAtIndex:idx];
+  }
 }
 
 - (NSMenu *) _appMenu
@@ -309,12 +333,12 @@
     if (idx >= 0) [menu insertItem:[NSMenuItem separatorItem] atIndex:idx + 1];
   }
 
-  // Windows: Arrange in Front | --- | Miniaturize Window, Close Window | --- | Print...
+  // Windows: Arrange in Front | --- | Miniaturize Window | --- | Print...
   menu = [[mainMenu itemWithTitle:@"Windows"] submenu];
   if (menu) {
     idx = [menu indexOfItemWithTitle:@"Print..."];
     if (idx >= 0) [menu insertItem:[NSMenuItem separatorItem] atIndex:idx];
-    idx = [menu indexOfItemWithTitle:@"Close Window"];
+    idx = [menu indexOfItemWithTitle:@"Miniaturize Window"];
     if (idx >= 0) [menu insertItem:[NSMenuItem separatorItem] atIndex:idx + 1];
     idx = [menu indexOfItemWithTitle:@"Arrange in Front"];
     if (idx >= 0) [menu insertItem:[NSMenuItem separatorItem] atIndex:idx + 1];
