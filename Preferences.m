@@ -52,8 +52,10 @@ static Preferences *sharedInstance = nil;
 #define MinimumWindowSize 1
 #define MaximumWindowSize 10000
 
-/* Space between the last box and the bottom of the window, after the
- * button row is gone, per the Gershwin appearance metrics. */
+/* Margins around the boxes of the panel, from the Gershwin appearance
+ * metrics; the interface file has NeXT ones. */
+#define ContentTopMargin 15.0
+#define ContentSideMargin 24.0
 #define ContentBottomMargin 20.0
 
 + (id)objectForKey:(id)key
@@ -129,17 +131,17 @@ static Preferences *sharedInstance = nil;
 }
 
 /* Changes take effect as they are made, so the Revert, Set Default and
- * Ok buttons of the panel have nothing left to do. */
+ * Ok buttons of the panel have nothing left to do. The boxes that remain
+ * get the standard margins. */
 - (void)_removeButtonRow
 {
   NSWindow *window = [richTextFontNameField window];
   NSView *content = [window contentView];
   NSArray *subviews = [[[content subviews] copy] autorelease];
+  NSRect used = NSZeroRect;
   NSEnumerator *e;
   NSView *view;
-  CGFloat lowest = NSMaxY([content bounds]);
-  CGFloat shift;
-  NSSize size;
+  NSPoint offset;
 
   e = [subviews objectEnumerator];
   while ((view = [e nextObject]) != nil) {
@@ -150,7 +152,7 @@ static Preferences *sharedInstance = nil;
             || sel_isEqual([(NSButton *)view action], @selector(ok:)))) {
       [view removeFromSuperview];
     } else {
-      lowest = MIN(lowest, NSMinY([view frame]));
+      used = NSIsEmptyRect(used) ? [view frame] : NSUnionRect(used, [view frame]);
     }
   }
   if ([[content subviews] count] != [subviews count] - 3) {
@@ -158,15 +160,16 @@ static Preferences *sharedInstance = nil;
                 format:@"Preferences.gorm no longer has the three buttons"];
   }
 
-  shift = lowest - ContentBottomMargin;
+  offset = NSMakePoint(ContentSideMargin - NSMinX(used),
+                       ContentBottomMargin - NSMinY(used));
   e = [[content subviews] objectEnumerator];
   while ((view = [e nextObject]) != nil) {
-    [view setFrameOrigin:NSMakePoint(NSMinX([view frame]),
-                                     NSMinY([view frame]) - shift)];
+    [view setFrameOrigin:NSMakePoint(NSMinX([view frame]) + offset.x,
+                                     NSMinY([view frame]) + offset.y)];
   }
-  size = [content frame].size;
-  size.height -= shift;
-  [window setContentSize:size];
+  [window setContentSize:NSMakeSize(NSWidth(used) + 2 * ContentSideMargin,
+                                    NSHeight(used) + ContentTopMargin
+                                    + ContentBottomMargin)];
 }
 
 static void showFontInField(NSFont *font, NSTextField *field)
