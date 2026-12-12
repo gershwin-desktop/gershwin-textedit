@@ -31,6 +31,7 @@
 - (void) _addMenuSeparators;
 - (void) _arrangeAppMenu;
 - (void) _removeHyphenationMenuItem;
+- (void) _arrangeFormatMenu;
 @end
 
 @implementation Controller
@@ -269,6 +270,7 @@ shouldCloseForQuit:(BOOL)shouldClose
   [self _addMenuSeparators];
   [self _arrangeAppMenu];
   [self _removeHyphenationMenuItem];
+  [self _arrangeFormatMenu];
 }
 
 /* The interface file stores Open Recent without the action that opens a
@@ -497,6 +499,98 @@ static NSMenuItem *ItemWithAction(NSMenu *menu, SEL action)
                 format:@"The Format menu lacks Allow Hyphenation"];
   }
   [[item menu] removeItem:item];
+}
+
+/* Returns the item with the given title in the menu, which the
+ * interface file is expected to have. */
+static NSMenuItem *RequiredItem(NSMenu *menu, NSString *title)
+{
+  NSMenuItem *item = (NSMenuItem *)[menu itemWithTitle:title];
+
+  if (item == nil) {
+    [NSException raise:NSInternalInconsistencyException
+                format:@"The menu %@ lacks %@", [menu title], title];
+  }
+  return item;
+}
+
+/* Empties the menu and fills it with the items in order; an NSNull
+ * stands for a separator. */
+static void FillMenu(NSMenu *menu, NSArray *items)
+{
+  for (id item in items) {
+    if (item != [NSNull null]) {
+      [[item retain] autorelease];
+    }
+  }
+  [menu removeAllItems];
+  for (id item in items) {
+    [menu addItem:(item == [NSNull null] ? [NSMenuItem separatorItem] : item)];
+  }
+}
+
+static void SetKey(NSMenuItem *item, NSString *key, NSUInteger modifiers)
+{
+  [item setKeyEquivalent:key];
+  [item setKeyEquivalentModifierMask:modifiers];
+}
+
+/* The interface file has the NeXT names and order. The Format menu gets
+ * the familiar ones: Show Fonts, Bigger, Show Colors, Copy Style, a
+ * Justify item, groups, and Command-R for the ruler, which moves Make
+ * Rich Text to Shift-Command-T. */
+- (void) _arrangeFormatMenu
+{
+  NSMenu *format = [[[NSApp mainMenu] itemWithTitle:@"Format"] submenu];
+  NSMenu *font = [RequiredItem(format, @"Font") submenu];
+  NSMenu *text = [RequiredItem(format, @"Text") submenu];
+  NSMenuItem *showFonts = RequiredItem(font, @"Font Panel...");
+  NSMenuItem *bold = RequiredItem(font, @"Bold");
+  NSMenuItem *italic = RequiredItem(font, @"Italic");
+  NSMenuItem *underline = RequiredItem(font, @"Underline");
+  NSMenuItem *kern = RequiredItem(font, @"Kern");
+  NSMenuItem *ligature = RequiredItem(font, @"Ligature");
+  NSMenuItem *baseline = RequiredItem(font, @"Baseline");
+  NSMenuItem *colors = RequiredItem(font, @"Colors...");
+  NSMenuItem *bigger = RequiredItem(font, @"Larger");
+  NSMenuItem *smaller = RequiredItem(font, @"Smaller");
+  NSMenuItem *copyStyle = RequiredItem(font, @"Copy Font");
+  NSMenuItem *pasteStyle = RequiredItem(font, @"Paste Font");
+  NSMenuItem *alignLeft = RequiredItem(text, @"Align Left");
+  NSMenuItem *center = RequiredItem(text, @"Center");
+  NSMenuItem *alignRight = RequiredItem(text, @"Align Right");
+  NSMenuItem *ruler = RequiredItem(text, @"Show Ruler");
+  NSMenuItem *copyRuler = RequiredItem(text, @"Copy Ruler");
+  NSMenuItem *pasteRuler = RequiredItem(text, @"Paste Ruler");
+  NSMenuItem *justify;
+
+  [showFonts setTitle:_(@"Show Fonts")];
+  [colors setTitle:_(@"Show Colors")];
+  SetKey(colors, @"C", NSCommandKeyMask);
+  [bigger setTitle:_(@"Bigger")];
+  [copyStyle setTitle:_(@"Copy Style")];
+  SetKey(copyStyle, @"c", NSCommandKeyMask | NSAlternateKeyMask);
+  [pasteStyle setTitle:_(@"Paste Style")];
+  SetKey(pasteStyle, @"v", NSCommandKeyMask | NSAlternateKeyMask);
+  FillMenu(font, [NSArray arrayWithObjects:
+    showFonts, bold, italic, underline, [NSNull null],
+    bigger, smaller, [NSNull null],
+    kern, ligature, baseline, [NSNull null],
+    colors, [NSNull null],
+    copyStyle, pasteStyle, nil]);
+
+  justify = [[[NSMenuItem alloc] initWithTitle:_(@"Justify")
+                                        action:@selector(alignJustified:)
+                                 keyEquivalent:@""] autorelease];
+  SetKey(ruler, @"r", NSCommandKeyMask);
+  SetKey(copyRuler, @"c", NSCommandKeyMask | NSControlKeyMask);
+  SetKey(pasteRuler, @"v", NSCommandKeyMask | NSControlKeyMask);
+  FillMenu(text, [NSArray arrayWithObjects:
+    alignLeft, center, justify, alignRight, [NSNull null],
+    ruler, copyRuler, pasteRuler, nil]);
+
+  SetKey(ItemWithAction(format, @selector(toggleRich:)), @"T", NSCommandKeyMask);
+  SetKey(ItemWithAction(format, @selector(togglePageBreaks:)), @"W", NSCommandKeyMask);
 }
 
 - (void) _addMenuSeparators

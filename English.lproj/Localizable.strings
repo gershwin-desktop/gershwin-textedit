@@ -164,3 +164,11 @@
 "Hide Others" = "Hide Others";
 "Show All" = "Show All";
 "Quit TextEdit" = "Quit TextEdit";
+
+/* Format menu */
+"Show Fonts" = "Show Fonts";
+"Show Colors" = "Show Colors";
+"Bigger" = "Bigger";
+"Copy Style" = "Copy Style";
+"Paste Style" = "Paste Style";
+"Justify" = "Justify";
