@@ -137,16 +137,74 @@ defaultPadding (void)
 @end
 
 
+@interface Document (ReadWritePrivate)
+- (BOOL) _loadFromPath:(NSString *)fileName
+              encoding:(int)encoding
+   undecodableEncoding:(int *)undecodableEncoding;
+@end
+
 @implementation Document (ReadWrite)
 
-/*
-  -loadFromPath:encoding:
+NSString * const DocumentErrorDomain = @"io.github.gershwin-desktop.TextEdit";
 
+/* The alert for a file that cannot be opened says why: either the text
+ * is not valid in the encoding it was read in, or the file is not one
+ * TextEdit reads. */
+static NSError *OpenError(NSString *fileName, int undecodableEncoding)
+{
+  NSString *name = [fileName lastPathComponent];
+  NSString *description;
+  NSString *suggestion;
+  NSInteger code;
+
+  if (undecodableEncoding != UnknownStringEncoding) {
+    code = DocumentWrongEncodingError;
+    description = [NSString stringWithFormat:
+                     _(@"The document \"%@\" could not be opened as %@."),
+                   name,
+                   [NSString localizedNameOfStringEncoding:undecodableEncoding]];
+    suggestion = _(@"Choose another text encoding in the Open panel.");
+  } else {
+    code = DocumentUnreadableError;
+    description = [NSString stringWithFormat:
+                     _(@"The document \"%@\" could not be opened."), name];
+    suggestion = _(@"The file could not be read, or it is not a text document.");
+  }
+  return [NSError errorWithDomain:DocumentErrorDomain
+                             code:code
+                         userInfo:[NSDictionary dictionaryWithObjectsAndKeys:
+                                     description, NSLocalizedDescriptionKey,
+                                     suggestion, NSLocalizedRecoverySuggestionErrorKey,
+                                     nil]];
+}
+
+- (BOOL) loadFromPath:(NSString *)fileName
+             encoding:(int)encoding
+                error:(NSError **)error
+{
+  int undecodableEncoding = UnknownStringEncoding;
+
+  if ([self _loadFromPath:fileName
+                 encoding:encoding
+      undecodableEncoding:&undecodableEncoding]) {
+    return YES;
+  }
+  if (error != NULL) {
+    *error = OpenError(fileName, undecodableEncoding);
+  }
+  return NO;
+}
+
+/*
   Loads from the specified path, sets encoding and textStorage. Note that if
   the file looks like RTF or RTFD, this method will open the file in rich
-  text mode, regardless of the setting of encoding.
+  text mode, regardless of the setting of encoding. Plain text that is not
+  valid in the encoding fails and names it in undecodableEncoding; another
+  encoding is never tried, so the text is never shown wrong.
 */
-- (BOOL) loadFromPath:(NSString *)fileName encoding:(int)encoding
+- (BOOL) _loadFromPath:(NSString *)fileName
+              encoding:(int)encoding
+   undecodableEncoding:(int *)undecodableEncoding
 {
   NSData        *fileContentsAsData = nil;
   NSDictionary	*attrs;
@@ -264,19 +322,7 @@ defaultPadding (void)
 
               if (!fileContents)
                 {
-                  NSLog(@"try to to guess encoding");
-                  NSStringEncoding enc;
-                  NSError *error = nil;
-                  fileContents = [[NSString alloc] initWithContentsOfFile:fileName 
-                                                             usedEncoding:&enc 
-                                                                    error:&error];
-                }
-
-              if (!fileContents)
-                {
-                  NSLog(@"force latin1");
-                  fileContents = [[NSString alloc] initWithData:fileContentsAsData 
-                                                       encoding:NSISOLatin1StringEncoding];
+                  *undecodableEncoding = encoding;
                 }
 
               if (fileContents)

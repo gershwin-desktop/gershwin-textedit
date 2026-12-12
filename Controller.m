@@ -129,7 +129,15 @@ shouldCloseForQuit:(BOOL)shouldClose
 
 - (BOOL) application:(NSApplication *)sender openFile:(NSString *)filename
 {
-  return [Document openDocumentWithPath: filename encoding: UnknownStringEncoding];
+  NSError *error = nil;
+
+  if (![Document openDocumentWithPath:filename
+                             encoding:UnknownStringEncoding
+                                error:&error]) {
+    [Document presentOpenError:error moreToOpen:NO];
+    return NO;
+  }
+  return YES;
 }
 
 /*
@@ -140,7 +148,14 @@ shouldCloseForQuit:(BOOL)shouldClose
 {
   NSFileManager	*fm = [NSFileManager defaultManager];
   Document		*document;
-  BOOL			tmp = [Document openDocumentWithPath: filename encoding: UnknownStringEncoding];
+  NSError		*error = nil;
+  BOOL			tmp = [Document openDocumentWithPath: filename
+                                            encoding: UnknownStringEncoding
+                                               error: &error];
+
+  if (!tmp) {
+    [Document presentOpenError: error moreToOpen: NO];
+  }
 
   document = [Document documentForPath: filename];
   if (document) {
@@ -163,7 +178,14 @@ shouldCloseForQuit:(BOOL)shouldClose
   Document	*document = [Document documentForPath: filename];
 	
   if (!document) {
-    document =	[[Document alloc] initWithPath: filename encoding: UnknownStringEncoding];
+    NSError *error = nil;
+
+    document = [[Document alloc] initWithPath: filename
+                                     encoding: UnknownStringEncoding
+                                        error: &error];
+    if (document == nil) {
+      [Document presentOpenError: error moreToOpen: NO];
+    }
     releaseDoc = YES;
   }
 

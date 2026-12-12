@@ -117,6 +117,12 @@
 /* Message of the alert shown when a file cannot be opened */
 "The file could not be read, or it is not a text document." = "The file could not be read, or it is not a text document.";
 
+/* Alert title when a file is not valid text in the encoding it was opened in; %@ are the file name and the encoding */
+"The document \"%@\" could not be opened as %@." = "The document \"%@\" could not be opened as %@.";
+
+/* Alert text when a file is not valid text in the encoding it was opened in */
+"Choose another text encoding in the Open panel." = "Choose another text encoding in the Open panel.";
+
 /* Button that goes on opening the remaining chosen files after one failed */
 "Continue" = "Continue";
 

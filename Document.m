@@ -172,12 +172,13 @@ UntitledDocumentTitle(NSUInteger number)
 
 - (id)initWithPath:(NSString *)filename
           encoding:(int)encoding
+             error:(NSError **)error
 {
   if (!(self = [self init])) {
     return nil;
   }
 
-  if (filename && ![self loadFromPath:filename encoding:encoding]) {
+  if (filename && ![self loadFromPath:filename encoding:encoding error:error]) {
     [self release];
     return nil;
   }
@@ -193,7 +194,7 @@ UntitledDocumentTitle(NSUInteger number)
 
 + (BOOL)openUntitled
 {
-  Document *document = [[self alloc] initWithPath:nil encoding:UnknownStringEncoding];
+  Document *document = [[self alloc] initWithPath:nil encoding:UnknownStringEncoding error:NULL];
 
   if (document) {
     [document setPotentialSaveDirectory:[Document openSavePanelDirectory]];
@@ -206,12 +207,14 @@ UntitledDocumentTitle(NSUInteger number)
   }
 }
 
-+ (BOOL)openDocumentWithPath:(NSString *)filename encoding:(int)encoding
++ (BOOL)openDocumentWithPath:(NSString *)filename
+                    encoding:(int)encoding
+                       error:(NSError **)error
 {
   Document *document = [self documentForPath:filename];
 
   if (!document) {
-    document = [[self alloc] initWithPath:filename encoding:encoding];
+    document = [[self alloc] initWithPath:filename encoding:encoding error:error];
   }
 
   if (document) {
@@ -883,7 +886,7 @@ static BOOL hyphenationSupported(void)
  * replaced, and undoing into the new text would corrupt it. */
 - (BOOL) _reloadFromDocumentFileWithEncoding:(int)encoding
 {
-  if (![self loadFromPath:documentName encoding:encoding]) {
+  if (![self loadFromPath:documentName encoding:encoding error:NULL]) {
     return NO;
   }
   [[self firstTextView] setSelectedRange:NSMakeRange(0, 0)];
@@ -978,22 +981,29 @@ static BOOL hyphenationSupported(void)
       {
         NSString *filename = [filenames objectAtIndex: cnt];
 
-        if (![Document openDocumentWithPath:filename encoding:flag ? [[encodingPopupButton selectedItem] tag] : UnknownStringEncoding])
-          {
-            BOOL moreToOpen = (cnt + 1 < numFiles);
-            NSInteger choice = NSRunAlertPanel(
-              [NSString stringWithFormat:_(@"The document \"%@\" could not be opened."),
-                        [filename lastPathComponent]],
-              @"%@", moreToOpen ? _(@"Continue") : _(@"OK"),
-              moreToOpen ? _(@"Stop") : nil, nil,
-              _(@"The file could not be read, or it is not a text document."));
+        NSError *error = nil;
 
-            if (choice == NSAlertAlternateReturn) {
-              break;
-            }
-          }
+        if (![Document openDocumentWithPath:filename
+                                   encoding:(flag ? [[encodingPopupButton selectedItem] tag]
+                                                  : UnknownStringEncoding)
+                                      error:&error]
+            && ![Document presentOpenError:error moreToOpen:(cnt + 1 < numFiles)]) {
+          break;
+        }
       }
   }
+}
+
++ (BOOL) presentOpenError:(NSError *)error moreToOpen:(BOOL)moreToOpen
+{
+  NSInteger choice = NSRunAlertPanel([error localizedDescription],
+                                     @"%@",
+                                     moreToOpen ? _(@"Continue") : _(@"OK"),
+                                     moreToOpen ? _(@"Stop") : nil,
+                                     nil,
+                                     [error localizedRecoverySuggestion]);
+
+  return choice != NSAlertAlternateReturn;
 }
 
 + (void) open:(id)sender

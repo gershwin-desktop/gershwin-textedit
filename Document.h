@@ -30,6 +30,13 @@ extern const int *SupportedEncodings (void);
 */
 extern NSString *UntitledDocumentTitle(NSUInteger number);
 
+/* Errors of -loadFromPath:encoding:error: */
+extern NSString * const DocumentErrorDomain;
+enum {
+  DocumentUnreadableError = 1,	/* not readable, or not text */
+  DocumentWrongEncodingError = 2	/* not valid in the encoding */
+};
+
 /*
   fileName, or fileName with its extension replaced by one that fits the
   format encoding stands for: rtf, rtfd, or txt for plain text saved
@@ -64,11 +71,20 @@ extern void SetUpEncodingPopupButton(NSPopUpButton *popup, int selectedEncoding,
 /*
   Should be an absolute path here; nil for untitled.
 */
-- (id) initWithPath: (NSString *)filename encoding: (int)encoding;
+- (id) initWithPath: (NSString *)filename
+           encoding: (int)encoding
+              error: (NSError **)error;
 /*
   Brings window front. Checks to see if document already open.
 */
-+ (BOOL) openDocumentWithPath: (NSString *)filename encoding: (int)encoding;
++ (BOOL) openDocumentWithPath: (NSString *)filename
+                     encoding: (int)encoding
+                        error: (NSError **)error;
+/*
+  Shows why a file could not be opened. With more files to open, the
+  alert offers to stop; returns NO when the user stops.
+*/
++ (BOOL) presentOpenError: (NSError *)error moreToOpen: (BOOL)moreToOpen;
 + (BOOL) openUntitled;	/* Brings window front */
 
 /*
@@ -224,10 +240,13 @@ extern void SetUpEncodingPopupButton(NSPopUpButton *popup, int selectedEncoding,
 @interface Document (ReadWrite)
 
 /*
-  File loading. Returns NO if not successful. Doesn't set documentName.
-  If encoding is Unknown, try to guess.
+  File loading. Returns NO and sets error, which says why, if not
+  successful. Doesn't set documentName. If encoding is Unknown, it is
+  detected from a byte order mark, else the Preferences encoding is used.
 */
-- (BOOL) loadFromPath:(NSString *)fileName encoding:(int)encoding;
+- (BOOL) loadFromPath:(NSString *)fileName
+             encoding:(int)encoding
+                error:(NSError **)error;
 - (BOOL) saveToPath:(NSString *)fileName encoding:(int)encoding updateFilenames:(BOOL)updateFileNamesFlag;
 
 @end
