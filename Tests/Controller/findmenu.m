@@ -46,8 +46,9 @@ int main()
        && [next tag] == NSFindPanelActionNext,
        "Find Next finds forward");
   PASS(sel_isEqual([previous action], @selector(performFindPanelAction:))
-       && [previous tag] == NSFindPanelActionPrevious,
-       "Find Previous finds backward");
+       && [previous tag] == NSFindPanelActionPrevious
+       && [[previous keyEquivalent] isEqualToString:@"G"],
+       "Find Previous finds backward with Shift-Command-G");
   PASS(sel_isEqual([selection action], @selector(performFindPanelAction:))
        && [selection tag] == NSFindPanelActionSetFindString
        && [[selection title] isEqualToString:@"Use Selection for Find"],

@@ -328,6 +328,8 @@ shouldCloseForQuit:(BOOL)shouldClose
     else if (sel_isEqual(action, @selector(findPrevious:))) {
       tag = NSFindPanelActionPrevious;
       title = _(@"Find Previous");
+      /* Find Previous is Find Next with Shift, and Command-D stays free. */
+      [item setKeyEquivalent:@"G"];
     }
     else if (sel_isEqual(action, @selector(enterSelection:))) {
       tag = NSFindPanelActionSetFindString;
