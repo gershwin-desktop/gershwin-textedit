@@ -165,19 +165,8 @@ UntitledDocumentTitle(NSUInteger number)
     [self setViewSize:size];
   }
 
-  [[NSNotificationCenter defaultCenter]
-		addObserver:self
-		   selector:@selector(fixUpScrollViewBackgroundColor:)
-                       name:NSSystemColorsDidChangeNotification
-                     object:nil];
-
   potentialSaveDirectory = nil;
   return self;
-}
-
-- (void)fixUpScrollViewBackgroundColor:(NSNotification *)notification
-{
-  NSLog(@"fixUpScrollViewBackgroundColor:");
 }
 
 - (id)initWithPath:(NSString *)filename
@@ -283,10 +272,6 @@ UntitledDocumentTitle(NSUInteger number)
 - (void) dealloc
 {
   NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
-
-  [center removeObserver:self
-                    name:NSSystemColorsDidChangeNotification
-                  object:nil];
 
   [center removeObserver:self
                     name:NSTextStorageDidProcessEditingNotification
