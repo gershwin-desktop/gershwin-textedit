@@ -5,6 +5,8 @@
 @interface TextView : NSTextView {
   IBOutlet NSPanel* linkPanel;
   IBOutlet NSTextField* linkField;
+  /* What Undo calls the change the current action makes */
+  NSString *undoActionName;
 }
 - (void) orderFrontLinkPanel:(id)sender;
 - (void) peformLinkPanelAction:(id)sender;

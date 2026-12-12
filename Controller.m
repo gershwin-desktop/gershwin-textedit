@@ -693,19 +693,19 @@ static void SetKey(NSMenuItem *item, NSString *key, NSUInteger modifiers)
 {
   SEL action = [aCell action];
 
-  if (action == @selector(undo:) || action == @selector(redo:))
+  if (sel_isEqual(action, @selector(undo:)) || sel_isEqual(action, @selector(redo:)))
     {
-      Document *doc = [Document documentForWindow: [NSApp keyWindow]];
-      if (action == @selector(undo:))
+      NSUndoManager *undo = [[Document documentForWindow:[NSApp keyWindow]] undoManager];
+      BOOL isUndo = sel_isEqual(action, @selector(undo:));
+
+      /* With no document there is nothing to name. */
+      if (undo == nil)
         {
-          [aCell setTitle:[[doc undoManager] undoMenuItemTitle]];
-          return doc && [[doc undoManager] canUndo];
+          [aCell setTitle:(isUndo ? _(@"Undo") : _(@"Redo"))];
+          return NO;
         }
-      else
-        {
-          [aCell setTitle:[[doc undoManager] redoMenuItemTitle]];
-          return doc && [[doc undoManager] canRedo];
-        }
+      [aCell setTitle:(isUndo ? [undo undoMenuItemTitle] : [undo redoMenuItemTitle])];
+      return isUndo ? [undo canUndo] : [undo canRedo];
     }
   return YES;
 }

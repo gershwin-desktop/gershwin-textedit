@@ -186,3 +186,18 @@
 /* Edit menu */
 "Spelling" = "Spelling";
 "Check Spelling as You Type" = "Check Spelling as You Type";
+
+/* Names of changes in Edit > Undo and Redo */
+"Undo" = "Undo";
+"Redo" = "Redo";
+"Typing" = "Typing";
+"Cut" = "Cut";
+"Paste" = "Paste";
+"Delete" = "Delete";
+"Set Font" = "Set Font";
+"Underline" = "Underline";
+"Set Color" = "Set Color";
+"Set Alignment" = "Set Alignment";
+"Paste Ruler" = "Paste Ruler";
+"Set Link" = "Set Link";
+"Set Style" = "Set Style";

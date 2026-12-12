@@ -1,6 +1,113 @@
 #import "TextView.h"
+#import <objc/runtime.h>
 
 @implementation TextView
+
+/* GNUstep's text view records its changes for undo without a name, so
+ * Edit > Undo never says what it undoes. Each change is named after the
+ * action that makes it, and keyboard edits are Typing. */
+- (BOOL) shouldChangeTextInRange:(NSRange)range replacementString:(NSString *)string
+{
+  BOOL result = [super shouldChangeTextInRange:range replacementString:string];
+  NSUndoManager *undo = [self undoManager];
+  NSString *name = undoActionName;
+  NSEvent *event = [NSApp currentEvent];
+
+  /* A key with Command is a menu shortcut, not typing. */
+  if (name == nil && [event type] == NSKeyDown
+      && ([event modifierFlags] & NSCommandKeyMask) == 0) {
+    name = _(@"Typing");
+  }
+  /* Undoing and redoing keep the name of the change they reverse. */
+  if (result && [self allowsUndo] && name != nil
+      && ![undo isUndoing] && ![undo isRedoing]) {
+    [undo setActionName:name];
+  }
+  return result;
+}
+
+/* Runs NSTextView's implementation of the action with the undo name set
+ * for the changes it makes. An action run by another one, like delete:
+ * by cut:, keeps the name of the one the user chose. */
+- (void) _perform:(SEL)action sender:(id)sender undoName:(NSString *)name
+{
+  NSString *outer = undoActionName;
+  IMP imp = class_getMethodImplementation([NSTextView class], action);
+
+  undoActionName = (outer != nil) ? outer : name;
+  ((void (*)(id, SEL, id))imp)(self, action, sender);
+  undoActionName = outer;
+}
+
+- (void) cut:(id)sender
+{
+  [self _perform:_cmd sender:sender undoName:_(@"Cut")];
+}
+
+- (void) paste:(id)sender
+{
+  [self _perform:_cmd sender:sender undoName:_(@"Paste")];
+}
+
+- (void) pasteAsPlainText:(id)sender
+{
+  [self _perform:_cmd sender:sender undoName:_(@"Paste")];
+}
+
+- (void) pasteAsRichText:(id)sender
+{
+  [self _perform:_cmd sender:sender undoName:_(@"Paste")];
+}
+
+- (void) delete:(id)sender
+{
+  [self _perform:_cmd sender:sender undoName:_(@"Delete")];
+}
+
+- (void) changeFont:(id)sender
+{
+  [self _perform:_cmd sender:sender undoName:_(@"Set Font")];
+}
+
+- (void) underline:(id)sender
+{
+  [self _perform:_cmd sender:sender undoName:_(@"Underline")];
+}
+
+- (void) changeColor:(id)sender
+{
+  [self _perform:_cmd sender:sender undoName:_(@"Set Color")];
+}
+
+- (void) alignLeft:(id)sender
+{
+  [self _perform:_cmd sender:sender undoName:_(@"Set Alignment")];
+}
+
+- (void) alignCenter:(id)sender
+{
+  [self _perform:_cmd sender:sender undoName:_(@"Set Alignment")];
+}
+
+- (void) alignRight:(id)sender
+{
+  [self _perform:_cmd sender:sender undoName:_(@"Set Alignment")];
+}
+
+- (void) alignJustified:(id)sender
+{
+  [self _perform:_cmd sender:sender undoName:_(@"Set Alignment")];
+}
+
+- (void) pasteFont:(id)sender
+{
+  [self _perform:_cmd sender:sender undoName:_(@"Paste Style")];
+}
+
+- (void) pasteRuler:(id)sender
+{
+  [self _perform:_cmd sender:sender undoName:_(@"Paste Ruler")];
+}
 
 - (void) orderFrontLinkPanel:(id)sender
 {
@@ -26,6 +133,15 @@
 }
 
 - (void) peformLinkPanelAction:(id)sender
+{
+  NSString *outer = undoActionName;
+
+  undoActionName = _(@"Set Link");
+  [self _peformLinkPanelAction:sender];
+  undoActionName = outer;
+}
+
+- (void) _peformLinkPanelAction:(id)sender
 {
   NSRange selectionRange = [self selectedRange];
   if ([self shouldChangeTextInRange:selectionRange replacementString:nil]) {
@@ -56,6 +172,15 @@
 }
 
 - (void) performStylesPanelAction:(id)sender
+{
+  NSString *outer = undoActionName;
+
+  undoActionName = _(@"Set Style");
+  [self _performStylesPanelAction:sender];
+  undoActionName = outer;
+}
+
+- (void) _performStylesPanelAction:(id)sender
 {
   NSRange s = [self selectedRange];
   NSRange r = {0, 0};
@@ -90,6 +215,15 @@
 }
 
 - (void) changeFontSize:(id)sender
+{
+  NSString *outer = undoActionName;
+
+  undoActionName = _(@"Set Font");
+  [self _changeFontSize:sender];
+  undoActionName = outer;
+}
+
+- (void) _changeFontSize:(id)sender
 {
   NSRange s = [self selectedRange];
   NSRange r = {0, 0};
