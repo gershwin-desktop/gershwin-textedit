@@ -24,6 +24,7 @@
 @interface Controller ()
 - (NSArray *) _editedDocuments;
 - (void) _reviewNextEditedDocument;
+- (void) _enableOpenRecentMenu;
 - (void) _moveCloseToDocumentMenu;
 - (NSMenu *) _appMenu;
 - (void) _addMenuSeparators;
@@ -262,8 +263,20 @@ shouldCloseForQuit:(BOOL)shouldClose
 
   NSMenu *findMenu = [[editMenu itemWithTitle:@"Find"] submenu];
   [Controller setUpFindMenu:findMenu];
+  [self _enableOpenRecentMenu];
   [self _moveCloseToDocumentMenu];
   [self _addMenuSeparators];
+}
+
+/* The interface file stores Open Recent without the action that opens a
+ * submenu, and the menu disables an item that has no action. Attaching
+ * the submenu again gives the item that action. */
+- (void) _enableOpenRecentMenu
+{
+  NSMenu *documentMenu = [[[NSApp mainMenu] itemWithTitle:@"Document"] submenu];
+  NSMenuItem *recentItem = (NSMenuItem *)[documentMenu itemWithTitle:@"Open Recent"];
+
+  [documentMenu setSubmenu:[recentItem submenu] forItem:recentItem];
 }
 
 /* Closing belongs with the other commands that act on the document, so
