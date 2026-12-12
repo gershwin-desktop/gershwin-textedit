@@ -1,0 +1,1 @@
+encoding_OBJC_FILES += $(TEXTEDIT_SOURCES)

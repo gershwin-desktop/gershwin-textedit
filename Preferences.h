@@ -43,6 +43,11 @@
 
 /* Convenience for getting global preferences */
 + (id)objectForKey:(id)key;
+/*
+  The encoding plain text is read and written in when no other is asked
+  for: the one chosen in Preferences, or UTF-8 while that is Default.
+*/
++ (int)plainTextEncoding;
 /* Convenience for saving global preferences */
 + (void)saveDefaults;
 

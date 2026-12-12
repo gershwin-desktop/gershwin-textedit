@@ -119,7 +119,7 @@ UntitledDocumentTitle(NSUInteger number)
   [layoutManager setDelegate:self];
   [layoutManager release];
 
-  encodingIfPlainText = [[Preferences objectForKey:PlainTextEncoding] intValue];
+  encodingIfPlainText = [Preferences plainTextEncoding];
 
   // This gives us our first view
   [self setHasMultiplePages:[[Preferences objectForKey:ShowPageBreaks] boolValue]];
@@ -1107,24 +1107,12 @@ static BOOL hyphenationSupported(void)
       encodingForSaving = UnknownStringEncoding;
     }
     if (encodingForSaving == UnknownStringEncoding) {
-      NSStringEncoding defaultEncoding = [[Preferences objectForKey: PlainTextEncoding] intValue];
-
-      if ([string canBeConvertedToEncoding: defaultEncoding]) {
-        encodingForSaving = defaultEncoding;
-      } else {
-        const int	*plainTextEncoding = SupportedEncodings();
-
-        while (*plainTextEncoding != -1) {
-          if ((*plainTextEncoding >= 0) && (*plainTextEncoding != defaultEncoding) && (*plainTextEncoding != NSUnicodeStringEncoding) && (*plainTextEncoding != NSUTF8StringEncoding) && [string canBeConvertedToEncoding:*plainTextEncoding]) {
-            encodingForSaving = *plainTextEncoding;
-            break;
-          }
-          plainTextEncoding++;
-        }
-      }
-
-      if (encodingForSaving == UnknownStringEncoding)
+      /* UTF-8 can write any text, so it is where a document goes that
+       * the preferred encoding cannot hold. */
+      encodingForSaving = [Preferences plainTextEncoding];
+      if (![string canBeConvertedToEncoding: encodingForSaving]) {
         encodingForSaving = NSUTF8StringEncoding;
+      }
 
       if (haveToChangeType) {
         NSRunAlertPanel([NSString stringWithFormat:

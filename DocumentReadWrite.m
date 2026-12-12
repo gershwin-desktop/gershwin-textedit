@@ -195,11 +195,7 @@ defaultPadding (void)
 
           if (encoding == UnknownStringEncoding)
             {
-              encoding = [[Preferences objectForKey: PlainTextEncoding] intValue];
-              if (encoding == UnknownStringEncoding)
-                {
-                  encoding = [NSString defaultCStringEncoding];
-                }
+              encoding = [Preferences plainTextEncoding];
             }
         }
       else

@@ -46,6 +46,16 @@ static Preferences *sharedInstance = nil;
   return [prefs objectForKey:key];
 }
 
++ (int)plainTextEncoding
+{
+  int encoding = [[self objectForKey:PlainTextEncoding] intValue];
+
+  if (encoding == UnknownStringEncoding) {
+    return NSUTF8StringEncoding;
+  }
+  return encoding;
+}
+
 + (void)saveDefaults
 {
   if (sharedInstance) {
