@@ -178,3 +178,7 @@
 "Minimize" = "Minimize";
 "Zoom" = "Zoom";
 "Bring All to Front" = "Bring All to Front";
+
+/* Edit menu */
+"Spelling" = "Spelling";
+"Check Spelling as You Type" = "Check Spelling as You Type";

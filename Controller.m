@@ -33,6 +33,7 @@
 - (void) _removeHyphenationMenuItem;
 - (void) _arrangeFormatMenu;
 - (void) _arrangeWindowMenu;
+- (void) _arrangeEditMenu;
 @end
 
 @implementation Controller
@@ -273,6 +274,7 @@ shouldCloseForQuit:(BOOL)shouldClose
   [self _removeHyphenationMenuItem];
   [self _arrangeFormatMenu];
   [self _arrangeWindowMenu];
+  [self _arrangeEditMenu];
 }
 
 /* The interface file stores Open Recent without the action that opens a
@@ -419,12 +421,12 @@ shouldCloseForQuit:(BOOL)shouldClose
 }
 
 /* Returns the item with the given action from the menu or one of its
- * submenus, or nil. */
+ * submenus, or nil. Like RequiredItem, the item outlives its removal. */
 static NSMenuItem *ItemWithAction(NSMenu *menu, SEL action)
 {
   for (NSMenuItem *item in [menu itemArray]) {
     if ([item action] != NULL && sel_isEqual([item action], action)) {
-      return item;
+      return [[item retain] autorelease];
     }
     if ([item submenu] != nil) {
       NSMenuItem *found = ItemWithAction([item submenu], action);
@@ -504,7 +506,8 @@ static NSMenuItem *ItemWithAction(NSMenu *menu, SEL action)
 }
 
 /* Returns the item with the given title in the menu, which the
- * interface file is expected to have. */
+ * interface file is expected to have. The item outlives its removal
+ * from the menu, so it can be moved to another one. */
 static NSMenuItem *RequiredItem(NSMenu *menu, NSString *title)
 {
   NSMenuItem *item = (NSMenuItem *)[menu itemWithTitle:title];
@@ -513,18 +516,13 @@ static NSMenuItem *RequiredItem(NSMenu *menu, NSString *title)
     [NSException raise:NSInternalInconsistencyException
                 format:@"The menu %@ lacks %@", [menu title], title];
   }
-  return item;
+  return [[item retain] autorelease];
 }
 
 /* Empties the menu and fills it with the items in order; an NSNull
- * stands for a separator. */
+ * stands for a separator. The array keeps the items alive meanwhile. */
 static void FillMenu(NSMenu *menu, NSArray *items)
 {
-  for (id item in items) {
-    if (item != [NSNull null]) {
-      [[item retain] autorelease];
-    }
-  }
   [menu removeAllItems];
   for (id item in items) {
     [menu addItem:(item == [NSNull null] ? [NSMenuItem separatorItem] : item)];
@@ -621,24 +619,54 @@ static void SetKey(NSMenuItem *item, NSString *key, NSUInteger modifiers)
     minimize, zoom, [NSNull null], bringAll, [NSNull null], nil]);
 }
 
+/* The interface file lists the spelling items loose and Select All
+ * apart. The Edit menu gets the expected groups: Undo, Redo | Cut, Copy,
+ * Paste, Delete, Select All | Add Link..., Attach Files... | Find |
+ * Spelling, a submenu that also offers checking while typing. */
+- (void) _arrangeEditMenu
+{
+  NSMenu *edit = [RequiredItem([NSApp mainMenu], @"Edit") submenu];
+  NSMenuItem *undo = RequiredItem(edit, @"Undo");
+  NSMenuItem *redo = RequiredItem(edit, @"Redo");
+  NSMenuItem *cut = RequiredItem(edit, @"Cut");
+  NSMenuItem *copy = RequiredItem(edit, @"Copy");
+  NSMenuItem *paste = RequiredItem(edit, @"Paste");
+  NSMenuItem *delete = RequiredItem(edit, @"Delete");
+  NSMenuItem *selectAll = RequiredItem(edit, @"Select All");
+  NSMenuItem *addLink = RequiredItem(edit, @"Add Link...");
+  NSMenuItem *attach = RequiredItem(edit, @"Attach Files...");
+  NSMenuItem *find = RequiredItem(edit, @"Find");
+  NSMenuItem *showSpelling = RequiredItem(edit, @"Spelling...");
+  NSMenuItem *checkSpelling = RequiredItem(edit, @"Check Spelling");
+  NSMenu *spelling = [[[NSMenu alloc] initWithTitle:_(@"Spelling")] autorelease];
+  NSMenuItem *spellingItem;
+  NSMenuItem *asYouType;
+
+  SetKey(attach, @"A", NSCommandKeyMask);
+  asYouType = [[[NSMenuItem alloc] initWithTitle:_(@"Check Spelling as You Type")
+                                          action:@selector(toggleContinuousSpellChecking:)
+                                   keyEquivalent:@""] autorelease];
+  spellingItem = [[[NSMenuItem alloc] initWithTitle:_(@"Spelling")
+                                             action:@selector(submenuAction:)
+                                      keyEquivalent:@""] autorelease];
+
+  FillMenu(edit, [NSArray arrayWithObjects:
+    undo, redo, [NSNull null],
+    cut, copy, paste, delete, selectAll, [NSNull null],
+    addLink, attach, [NSNull null],
+    find, spellingItem, nil]);
+  FillMenu(spelling, [NSArray arrayWithObjects:
+    showSpelling, checkSpelling, asYouType, nil]);
+  [edit setSubmenu:spelling forItem:spellingItem];
+  [spellingItem setTarget:edit];
+  [spellingItem setAction:@selector(submenuAction:)];
+}
+
 - (void) _addMenuSeparators
 {
   NSMenu *mainMenu = [NSApp mainMenu];
   NSMenu *menu;
   NSInteger idx;
-
-  // Edit: Cut, Copy, Paste, Delete | --- | Find | --- | Attach Files..., Add Link..., Spelling... | --- | Select All
-  menu = [[mainMenu itemWithTitle:@"Edit"] submenu];
-  if (menu) {
-    idx = [menu indexOfItemWithTitle:@"Select All"];
-    if (idx >= 0) [menu insertItem:[NSMenuItem separatorItem] atIndex:idx];
-    idx = [menu indexOfItemWithTitle:@"Spelling..."];
-    if (idx >= 0) [menu insertItem:[NSMenuItem separatorItem] atIndex:idx + 1];
-    idx = [menu indexOfItemWithTitle:@"Find"];
-    if (idx >= 0) [menu insertItem:[NSMenuItem separatorItem] atIndex:idx + 1];
-    idx = [menu indexOfItemWithTitle:@"Delete"];
-    if (idx >= 0) [menu insertItem:[NSMenuItem separatorItem] atIndex:idx + 1];
-  }
 
   // Format: Font | --- | Text | --- | Styles | --- | toggle items
   menu = [[mainMenu itemWithTitle:@"Format"] submenu];
