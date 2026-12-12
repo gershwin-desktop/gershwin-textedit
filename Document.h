@@ -72,6 +72,11 @@ extern void SetUpEncodingPopupButton(NSPopUpButton *popup, int selectedEncoding,
 - (NSString *) documentName;
 
 /*
+  Adds the document's file to Open Recent; the document must have a name.
+*/
+- (void) noteRecentDocument;
+
+/*
   These determine if document has been edited since last save
 */
 - (void) setDocumentEdited: (BOOL)flag;

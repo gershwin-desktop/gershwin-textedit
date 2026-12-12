@@ -222,6 +222,7 @@ UntitledDocumentTitle(NSUInteger number)
   }
 
   if (document) {
+    [document noteRecentDocument];
     [document doForegroundLayoutToCharacterIndex:
                       [[Preferences objectForKey:ForegroundLayoutToIndex] intValue]];
     [document showWindow];
@@ -382,6 +383,15 @@ UntitledDocumentTitle(NSUInteger number)
     [[self window] setTitle:UntitledDocumentTitle(untitledNumber)];
     documentName = nil;
   }
+}
+
+/* TextEdit does not use NSDocument, but the shared document controller
+ * still owns the Open Recent menu and opens its items through
+ * -application:openFile:, so recording the file there is all it takes. */
+- (void) noteRecentDocument
+{
+  [[NSDocumentController sharedDocumentController]
+    noteNewRecentDocumentURL:[NSURL fileURLWithPath:documentName]];
 }
 
 - (NSString *)documentName
@@ -1155,6 +1165,7 @@ static BOOL hyphenationSupported(void)
 
       [self setDocumentName: nameForSaving];
       [self setDocumentEdited: NO];
+      [self noteRecentDocument];
 
       [Document setLastOpenSavePanelDirectory: [nameForSaving stringByDeletingLastPathComponent]];
       return YES;
