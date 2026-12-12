@@ -2,15 +2,17 @@
 #import "StylesPanel.h"
 #import "Preferences.h"
 
-NSData* dataForAttributes(NSDictionary* dict) {
-  NSAttributedString* str = [[NSAttributedString alloc] initWithString:@"x" attributes:dict];
+/* Styles are stored in the defaults as the RTF of one styled character,
+ * since attribute dictionaries hold fonts and colors that a property list
+ * cannot. */
+static NSData* dataForAttributes(NSDictionary* dict) {
+  NSAttributedString* str = [[[NSAttributedString alloc] initWithString:@"x" attributes:dict] autorelease];
   return [str RTFFromRange:NSMakeRange(0, 1) documentAttributes:nil];
 }
 
-NSDictionary* attributesForData(NSData* data) {
-  NSAttributedString* str = [[NSAttributedString alloc] initWithRTF:data documentAttributes:NULL];
-  NSRange r = {0, 0};
-  return [str attributesAtIndex:0 effectiveRange:&r];
+static NSDictionary* attributesForData(NSData* data) {
+  NSAttributedString* str = [[[NSAttributedString alloc] initWithRTF:data documentAttributes:NULL] autorelease];
+  return [str attributesAtIndex:0 effectiveRange:NULL];
 }
 
 #define STYLE_ITEM_TAG 52431
@@ -24,8 +26,9 @@ NSDictionary* attributesForData(NSData* data) {
 @implementation StylesPanel
 
 - (id )init {
-  if (!(self = [super init]))
+  if (!(self = [super init])) {
     return nil;
+  }
   
   styles = [[NSMutableArray alloc] init];
 
@@ -58,14 +61,13 @@ static id sharedStylesPanel = nil;
 }
 
 - (void) dealloc {
-  if (self != sharedStylesPanel) {
-    [styles release];
-    [stylesMenu release];
-    [super dealloc];
-  }
+  [styles release];
+  [stylesMenu release];
+  [super dealloc];
 }
 
 - (void) setStylesMenu:(NSMenu*) menu {
+  [stylesMenu autorelease];
   stylesMenu = [menu retain];
   [self updateStylesMenu];
 }
@@ -90,11 +92,14 @@ static id sharedStylesPanel = nil;
   NSInteger c = 0;
   for (NSDictionary *it in styles) {
     NSString *title = [it valueForKey:@"title"];
-    if ([title hasPrefix:@"_"])
+    if ([title hasPrefix:@"_"]) {
       continue;
+    }
 
     NSString *key = @"";
-    if (c < 10) key = [NSString stringWithFormat:@"%ld", c];
+    if (c < 10) {
+      key = [NSString stringWithFormat:@"%ld", (long)c];
+    }
     NSMenuItem *item = (NSMenuItem *)[stylesMenu addItemWithTitle:title
                                              action:@selector(applyMenuItem:) 
                                       keyEquivalent:key];
@@ -127,7 +132,7 @@ static id sharedStylesPanel = nil;
 
   if ([ls count] > 0) {
     for (NSDictionary* it in ls) {
-      NSMutableDictionary* dict = [it mutableCopy];
+      NSMutableDictionary* dict = [[it mutableCopy] autorelease];
       NSData* data = [dict valueForKey:@"attributes"];
       if (data) {
         [dict setValue:attributesForData(data) forKey:@"attributes"];
@@ -160,7 +165,7 @@ static id sharedStylesPanel = nil;
     NSMutableArray* tosave = [NSMutableArray array];
 
     for (NSDictionary* it in styles) {
-      NSMutableDictionary* dict = [it mutableCopy];
+      NSMutableDictionary* dict = [[it mutableCopy] autorelease];
       if ([dict valueForKey:@"attributes"]) {
         NSData* data = dataForAttributes([dict valueForKey:@"attributes"]);
         [dict setValue:data forKey:@"attributes"];
@@ -178,7 +183,9 @@ static id sharedStylesPanel = nil;
 
 - (void) setSelectedStyle:(NSDictionary*) style {
   NSInteger row = [stylesList selectedRow];
-  if (row < 0) return;
+  if (row < 0) {
+    return;
+  }
   
   NSMutableDictionary* it = [styles objectAtIndex:row];
   [it setValue:style forKey:@"attributes"];
@@ -188,7 +195,9 @@ static id sharedStylesPanel = nil;
 
 - (NSDictionary*) selectedStyle {
   NSInteger row = [stylesList selectedRow];
-  if (row < 0) return nil;
+  if (row < 0) {
+    return nil;
+  }
 
   NSMutableDictionary* it = [styles objectAtIndex:row];
   return [it valueForKey:@"attributes"];
@@ -206,7 +215,9 @@ static id sharedStylesPanel = nil;
 
 - (void) removeStyle:(id) sender {
   NSInteger row = [stylesList selectedRow];
-  if (row < 0) return;
+  if (row < 0) {
+    return;
+  }
 
   [styles removeObjectAtIndex:row];
   
@@ -220,9 +231,8 @@ static id sharedStylesPanel = nil;
   NSDictionary* it = [styles objectAtIndex: row];
   
   NSString* title = [it valueForKey:@"title"];
-  NSMutableDictionary* attr = [[it valueForKey:@"attributes"] mutableCopy];
-
-  NSMutableAttributedString* str = [[NSMutableAttributedString alloc] initWithString: title];
+  NSMutableDictionary* attr = [[[it valueForKey:@"attributes"] mutableCopy] autorelease];
+  NSMutableAttributedString* str = [[[NSMutableAttributedString alloc] initWithString: title] autorelease];
   if (attr) {
     NSFont* font = [attr valueForKey:@"NSFont"];
     if (font) {
@@ -233,8 +243,6 @@ static id sharedStylesPanel = nil;
     }
     [str setAttributes:attr range:NSMakeRange(0, [str length])];
   }
-
-  [str autorelease];
   return str;
 }
 
