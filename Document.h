@@ -30,6 +30,13 @@ extern const int *SupportedEncodings (void);
 */
 extern NSString *UntitledDocumentTitle(NSUInteger number);
 
+/*
+  fileName, or fileName with its extension replaced by one that fits the
+  format encoding stands for: rtf, rtfd, or txt for plain text saved
+  under a rich text extension. Any other extension fits plain text.
+*/
+extern NSString *FileNameForSavingInFormat(NSString *fileName, int encoding);
+
 extern void SetUpEncodingPopupButton(NSPopUpButton *popup, int selectedEncoding, BOOL includeDefaultItem);
 
 @interface Document : NSObject

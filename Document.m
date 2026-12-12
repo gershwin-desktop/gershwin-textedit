@@ -42,6 +42,7 @@
 @interface Document ()
 - (void)_enableUndoOnTextView:(NSTextView *)textView;
 - (void)showWindow;
+- (void)_setRichTextAndMarkEdited:(BOOL)flag;
 @end
 
 static NSWindow* _lastMainWindow;
@@ -798,19 +799,33 @@ static BOOL hyphenationSupported(void)
 
 - (void) toggleRich:(id)sender
 {
-  if (isRichText && ([textStorage length] > 0))
-    {
-      int choice = NSRunAlertPanel (_(@"Make Plain Text"), 
-                                    _(@"Convert document to plain text? This will lose fonts, colors, and other text attribute settings."), 
-                                    _(@"OK"), _(@"Cancel"), nil);
-      
-      if (choice != NSAlertDefaultReturn)
-        return;
-    }
+  if (isRichText && ([textStorage length] > 0)) {
+    NSBeginAlertSheet(_(@"Convert this document to plain text?"),
+                      _(@"OK"), _(@"Cancel"), nil,
+                      [self window], self, NULL,
+                      @selector(_makePlainTextSheetDidDismiss:returnCode:contextInfo:),
+                      NULL,
+                      @"%@", _(@"Making a rich text document plain will lose all text styles (such as fonts and colors) and attachments."));
+    return;
+  }
+  [self _setRichTextAndMarkEdited:!isRichText];
+}
 
-  [self setRichText:!isRichText];
+- (void) _makePlainTextSheetDidDismiss:(NSWindow *)sheet
+                            returnCode:(NSInteger)returnCode
+                           contextInfo:(void *)contextInfo
+{
+  if (returnCode == NSAlertDefaultReturn) {
+    [self _setRichTextAndMarkEdited:NO];
+  }
+}
+
+/* The document keeps its file: the next Save asks for a name with an
+ * extension that fits the new format. */
+- (void) _setRichTextAndMarkEdited:(BOOL)flag
+{
+  [self setRichText:flag];
   [self setDocumentEdited:YES];
-  [self setDocumentName:nil];
 }
 
 - (void) togglePageBreaks:(id)sender
@@ -925,9 +940,7 @@ static BOOL hyphenationSupported(void)
           
     if ([attachments length] > 0) {
       if (!isRichText) {
-        [self setRichText:YES];
-        [self setDocumentEdited:YES];
-        [self setDocumentName:nil];
+        [self _setRichTextAndMarkEdited:YES];
       }
 
       NSRange selectionRange = [textView selectedRange];
@@ -1095,11 +1108,6 @@ static BOOL hyphenationSupported(void)
       encodingForSaving = RichTextWithGraphicsStringEncoding;
     } else {
       encodingForSaving = [textStorage containsAttachments] ? RichTextWithGraphicsStringEncoding : RichTextStringEncoding;
-      if ((encodingForSaving == RichTextWithGraphicsStringEncoding)
-          && nameForSaving
-          && [[nameForSaving pathExtension] isEqualToString: @"rtf"]) {
-        nameForSaving = nil;	/* Force the user to provide a new name... */
-      }
     }
   } else {
     NSString	*string = [textStorage string];
@@ -1140,6 +1148,18 @@ static BOOL hyphenationSupported(void)
                         [NSString localizedNameOfStringEncoding: encodingIfPlainText],
                         [NSString localizedNameOfStringEncoding: encodingForSaving]);
       }
+    }
+  }
+
+  /* A document whose format changed since it was opened, for instance by
+   * Make Plain Text, would otherwise be written under an extension that
+   * names the old format; the Save panel offers the fitting name. */
+  if (nameForSaving) {
+    NSString *fittingName = FileNameForSavingInFormat(nameForSaving, encodingForSaving);
+
+    if (![fittingName isEqualToString:nameForSaving]) {
+      nameForSaving = fittingName;
+      showSavePanel = YES;
     }
   }
 
@@ -1735,6 +1755,31 @@ static NSString	*lastOpenSavePanelDir = nil;
 }
 
 @end
+
+NSString *
+FileNameForSavingInFormat(NSString *fileName, int encoding)
+{
+  NSString *extension = [[fileName pathExtension] lowercaseString];
+  NSString *fittingExtension;
+
+  if (encoding == RichTextStringEncoding) {
+    fittingExtension = @"rtf";
+  }
+  else if (encoding == RichTextWithGraphicsStringEncoding) {
+    fittingExtension = @"rtfd";
+  }
+  else if ([extension isEqualToString:@"rtf"] || [extension isEqualToString:@"rtfd"]) {
+    fittingExtension = @"txt";
+  }
+  else {
+    return fileName;
+  }
+
+  if ([extension isEqualToString:fittingExtension]) {
+    return fileName;
+  }
+  return [[fileName stringByDeletingPathExtension] stringByAppendingPathExtension:fittingExtension];
+}
 
 /* Get list of supported encodings from the file Encodings.txt (containing
    comma-separated ints). 

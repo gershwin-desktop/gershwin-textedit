@@ -88,14 +88,8 @@
 /* Menu item to allow hyphenation in the document */
 "Allow &Hyphenation" = "Allow &Hyphenation";
 
-/* Title of alert confirming Make Plain Text */
-"Make Plain Text" = "Make Plain Text";
-
 /* Contents of alert panel informing user that the file's string encoding needs to be changed */
 "Document can no longer be saved using its original %@ encoding. Please choose another encoding (%@ is one possibility)." = "Document can no longer be saved using its original %@ encoding. Please choose another encoding (%@ is one possibility).";
-
-/* Message confirming Make Plain Text */
-"Convert document to plain text? This will lose fonts, colors, and other text attribute settings." = "Convert document to plain text? This will lose fonts, colors, and other text attribute settings.";
 
 /* Menu item to make the current document plain text */
 "&Make Plain Text" = "&Make Plain Text";
@@ -129,3 +123,9 @@
 
 /* Button that quits without saving the edited documents */
 "Discard Changes" = "Discard Changes";
+
+/* Title of the sheet confirming Make Plain Text */
+"Convert this document to plain text?" = "Convert this document to plain text?";
+
+/* Message of the sheet confirming Make Plain Text */
+"Making a rich text document plain will lose all text styles (such as fonts and colors) and attachments." = "Making a rich text document plain will lose all text styles (such as fonts and colors) and attachments.";
