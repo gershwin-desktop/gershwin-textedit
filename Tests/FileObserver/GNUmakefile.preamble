@@ -1,1 +1,1 @@
-invalidate_OBJC_FILES += ../../FileObserver.m
+invalidate_OBJC_FILES += $(TEXTEDIT_SOURCES)

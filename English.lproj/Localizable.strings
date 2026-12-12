@@ -37,8 +37,11 @@
 /* Menu item to make the current document rich text */
 "&Make Rich Text" = "&Make Rich Text";
 
-/* Name of new, untitled document */
-"UNTITLED" = "UNTITLED";
+/* Name of the first new, untitled document */
+"Untitled" = "Untitled";
+
+/* Name of later untitled documents; %lu is replaced by their number */
+"Untitled %lu" = "Untitled %lu";
 
 /* Menu item to cause text to be laid out to the size of the currently selected page type */
 "&Wrap to Page" = "&Wrap to Page";

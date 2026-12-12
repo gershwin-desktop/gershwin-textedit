@@ -1,5 +1,12 @@
 # Included by the makefile gnustep-tests generates in each test directory.
 # The tests exercise TextEdit's own classes, which use AppKit, and include
-# its headers from the source directory two levels up.
+# its headers from the source directory two levels up. A test links the
+# application's sources by adding $(TEXTEDIT_SOURCES) to its OBJC_FILES in
+# its directory's GNUmakefile.preamble.
 ADDITIONAL_INCLUDE_DIRS += -I../..
 ADDITIONAL_TOOL_LIBS += -lgnustep-gui
+
+TEXTEDIT_SOURCES = $(addprefix ../../, \
+	Controller.m Document.m Document+scripting.m DocumentReadWrite.m \
+	MultiplePageView.m Preferences.m ScalingScrollView.m TextView.m \
+	TextFinder.m StylesPanel.m FileObserver.m STScriptingSupport.m)

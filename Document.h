@@ -24,6 +24,12 @@ extern const int *SupportedEncodings (void);
   Set up an encoding popup with the specified parameters. If the popup
   contains 1 item, it's also initialized with the supported encodings.
 */
+/*
+  The title of the numberth untitled document of the session: the first
+  is plain "Untitled", later ones carry their number.
+*/
+extern NSString *UntitledDocumentTitle(NSUInteger number);
+
 extern void SetUpEncodingPopupButton(NSPopUpButton *popup, int selectedEncoding, BOOL includeDefaultItem);
 
 @interface Document : NSObject
@@ -42,6 +48,7 @@ extern void SetUpEncodingPopupButton(NSPopUpButton *popup, int selectedEncoding,
   BOOL	isRichText;
   BOOL  isSelecting;
   int	encodingIfPlainText;
+  NSUInteger untitledNumber;	 /* 0 until the document is first untitled */
   NSUndoManager *undoManager;
 }
 

@@ -45,6 +45,16 @@
 @end
 
 static NSWindow* _lastMainWindow;
+static NSUInteger lastUntitledNumber = 0;
+
+NSString *
+UntitledDocumentTitle(NSUInteger number)
+{
+  if (number <= 1) {
+    return _(@"Untitled");
+  }
+  return [NSString stringWithFormat:_(@"Untitled %lu"), (unsigned long)number];
+}
 
 @implementation Document
 
@@ -363,16 +373,13 @@ static NSWindow* _lastMainWindow;
     documentName = [[filename stringByResolvingSymlinksInPath] copy];
     [[self window] setTitleWithRepresentedFilename:documentName];
   } else {
-    NSString	*untitled = _(@"UNTITLED");
-
-    if ([self isRichText])
-      untitled = [untitled stringByAppendingPathExtension:@"rtf"];
-
-    if (potentialSaveDirectory) {
-      [[self window] setTitleWithRepresentedFilename:[potentialSaveDirectory stringByAppendingPathComponent:untitled]];
-    } else {
-      [[self window] setTitle:untitled];
+    /* The number is kept for the life of the document, so a window that
+     * becomes untitled again, or is retitled, keeps its place in the
+     * sequence. */
+    if (untitledNumber == 0) {
+      untitledNumber = ++lastUntitledNumber;
     }
+    [[self window] setTitle:UntitledDocumentTitle(untitledNumber)];
     documentName = nil;
   }
 }
