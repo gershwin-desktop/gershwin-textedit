@@ -71,8 +71,6 @@
 /* OK. */
 "OK" = "OK";
 
-/* Version string.  %s is replaced by the version number. */
-"Release 4 (v%s)" = "Release 4 (v%s)";
 
 /* Title of the sheet asking whether to save an edited document before it closes; %@ is the name of the document */
 "Do you want to save the changes you made in the document \"%@\"?" = "Do you want to save the changes you made in the document \"%@\"?";

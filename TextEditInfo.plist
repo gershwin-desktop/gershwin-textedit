@@ -5,13 +5,13 @@
     ApplicationRelease = 4;
     URL = "https://github.com/gershwin-desktop/gershwin-textedit";
     Authors = (
+	"Mike Ferris",
+	"Rick McGowan",
 	"Ali Ozer",
 	"Jeff Teunissen"
     );
-    Copyright = (
-	"Copyright \U00a9 1995-1996 NeXT Software, Inc.",
-	"Copyright \U00a9 2001-2003 Dusk to Dawn Computing, Inc."
-    );
+    /* The About panel shows a string; an array is not read. */
+    Copyright = "Copyright \U00a9 1995-1996 NeXT Software, Inc.\nCopyright \U00a9 2001-2003 Dusk to Dawn Computing, Inc.";
     CopyrightDescription = "You may freely copy, distribute, and reuse the code in this example.";
     /* TextEdit is the editor for these types; other applications that
        list them say they only view them, so a double click opens TextEdit. */

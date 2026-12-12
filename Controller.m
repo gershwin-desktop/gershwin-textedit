@@ -208,35 +208,6 @@ shouldCloseForQuit:(BOOL)shouldClose
     }
 }
 
-/*** Info Panel related stuff ***/
-
-- (void) showInfoPanel:(id)sender
-{
-  if (!infoPanel)
-    {
-      if (![NSBundle loadNibNamed:@"Info" owner:self])
-        {
-          NSLog (@"Failed to load Info.nib");
-          NSBeep ();
-          return;
-        }
-      [infoPanel center];
-    }
-  [infoPanel makeKeyAndOrderFront:nil];
-}
-
-- (void) setVersionField:(id)versionField
-{
-  const char *TextEdit_VERS_NUM = "40";
-
-  if (strlen (TextEdit_VERS_NUM) > 0)
-    {
-      NSString *versionString = [NSString stringWithFormat:NSLocalizedString (@"Release 4 (v%s)", @"Version string.  %s is replaced by the version number."), TextEdit_VERS_NUM];
-
-      [versionField setStringValue:versionString];
-    }
-}
-
 - (void) applicationWillFinishLaunching:(NSNotification *)not
 {
   /* connect system Fonts menu to NSFontManager 
@@ -466,7 +437,11 @@ static NSMenuItem *ItemWithAction(NSMenu *menu, SEL action)
   }
   [menu removeAllItems];
 
+  /* The standard panel shows the icon, name, release, authors and
+   * copyright from the Info.plist, like the other applications. */
   [about setTitle:_(@"About TextEdit")];
+  [about setTarget:nil];
+  [about setAction:@selector(orderFrontStandardAboutPanel:)];
   [prefs setKeyEquivalent:@","];
   [prefs setKeyEquivalentModifierMask:NSCommandKeyMask];
   [hide setTitle:_(@"Hide TextEdit")];

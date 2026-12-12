@@ -13,7 +13,6 @@ TextEdit_APPLICATION_ICON=	TextEdit.png
 TextEdit_MAIN_MODEL_FILE=	Edit.gorm
 TextEdit_RESOURCE_FILES= \
 	TextEdit.png \
-	EditTitle.tiff \
 	Encodings.txt \
 	ScriptingInfo.plist \
 	TextEditInfo.plist \
@@ -26,7 +25,6 @@ TextEdit_LOCALIZED_RESOURCE_FILES= \
 	Document.gorm \
 	Edit.gorm \
 	LinkPanel.gorm \
-	Info.gorm \
 	StylesPanel.gorm \
 	EncodingAccessory.gorm \
 	Preferences.gorm \
