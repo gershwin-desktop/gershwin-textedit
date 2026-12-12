@@ -69,7 +69,6 @@
   NSInteger choice;
 
   if ([edited count] == 0) {
-    [Preferences saveDefaults];
     return NSTerminateNow;
   }
 
@@ -87,8 +86,7 @@
       return NSTerminateCancel;
     }
     if (choice == NSAlertAlternateReturn) {
-      [Preferences saveDefaults];
-      return NSTerminateNow;
+        return NSTerminateNow;
     }
   }
 
@@ -103,7 +101,6 @@
   Document *document = [[self _editedDocuments] firstObject];
 
   if (document == nil) {
-    [Preferences saveDefaults];
     [NSApp replyToApplicationShouldTerminate:YES];
     return;
   }

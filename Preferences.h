@@ -28,8 +28,6 @@
   id	appendBOMButton;
   // New Document Format
   id	richTextMatrix;
-  id	showPageBreaksButton;
-  id	tabWidthField;
   // Fonts
   id	richTextFontNameField;
   id	plainTextFontNameField;
@@ -39,8 +37,7 @@
   // Plain TextEncoding
   id	plainTextEncodingPopup;
 
-  NSDictionary		*curValues;
-  NSMutableDictionary	*displayedValues;
+  NSMutableDictionary	*values;
 }
 
 /* Convenience for getting global preferences */
@@ -50,8 +47,6 @@
   for: the one chosen in Preferences, or UTF-8 while that is Default.
 */
 + (int)plainTextEncoding;
-/* Convenience for saving global preferences */
-+ (void)saveDefaults;
 
 + (Preferences *)sharedInstance;
 
@@ -61,21 +56,7 @@
 /* Shows the panel */
 - (void)showPanel:(id)sender;
 
-/* Updates the displayed values in the UI */
-- (void)updateUI;
-/* The displayed values are made current */
-- (void)commitDisplayedValues;
-/* The displayed values are replaced with current prefs and updateUI is called */
-- (void)discardDisplayedValues;
-
-/* Reverts the displayed values to the current preferences */
-- (void)revert:(id)sender;
-/* Calls commitUI to commit the displayed values as current */
-- (void)ok:(id)sender;
-- (void)makeDefault:(id)sender;
-- (void)revertToDefault:(id)sender;
-
-/* Action message for most of the misc items in the UI to get displayedValues */
+/* Action of the controls in the panel; the change is saved at once */
 - (void)miscChanged:(id)sender;
 /* Request to change the rich text font */
 - (void)changeRichTextFont:(id)sender;
@@ -83,8 +64,5 @@
 - (void)changePlainTextFont:(id)sender;
 /* Sent by the font manager */
 - (void)changeFont:(id)fontManager;
-
-+ (NSDictionary *)preferencesFromDefaults;
-+ (void)savePreferencesToDefaults:(NSDictionary *)dict;
 
 @end

@@ -36,14 +36,29 @@ static NSDictionary *defaultValues (void)
   return dict;
 }
 
+@interface Preferences ()
+- (void)_save;
+- (void)updateUI;
+- (void)_removeButtonRow;
+- (BOOL)_storeSizeFromField:(NSTextField *)field forKey:(NSString *)key;
++ (NSMutableDictionary *)_preferencesFromDefaults;
+@end
+
 @implementation Preferences
 
 static Preferences *sharedInstance = nil;
 
+/* Window sizes outside this range would make windows unusable. */
+#define MinimumWindowSize 1
+#define MaximumWindowSize 10000
+
+/* Space between the last box and the bottom of the window, after the
+ * button row is gone, per the Gershwin appearance metrics. */
+#define ContentBottomMargin 20.0
+
 + (id)objectForKey:(id)key
 {
-  id prefs = [[self sharedInstance] preferences];
-  return [prefs objectForKey:key];
+  return [[[self sharedInstance] preferences] objectForKey:key];
 }
 
 + (int)plainTextEncoding
@@ -56,51 +71,41 @@ static Preferences *sharedInstance = nil;
   return encoding;
 }
 
-+ (void)saveDefaults
-{
-  if (sharedInstance) {
-    [Preferences savePreferencesToDefaults:[sharedInstance preferences]];
-  }
-}
-
 + (Preferences *)sharedInstance
 {
-  return sharedInstance ? sharedInstance : [[self alloc] init];
-}
-
-- (id)init
-{
-  if (sharedInstance) {
-    [self dealloc];
-  } 
-  else {
-    [super init];
-    curValues = [[[self class] preferencesFromDefaults] copy];
-    displayedValues = [curValues mutableCopy];
-    sharedInstance = self;
-
+  if (sharedInstance == nil) {
+    sharedInstance = [[self alloc] init];
   }
   return sharedInstance;
 }
 
+- (id)init
+{
+  if ((self = [super init]) != nil) {
+    values = [[[self class] _preferencesFromDefaults] retain];
+  }
+  return self;
+}
+
 - (void)dealloc
 {
+  [values release];
   [super dealloc];
 }
 
 - (NSDictionary *)preferences
 {
-  return curValues;
+  return values;
 }
 
 - (void)showPanel:(id)sender
 {
   if (!richTextFontNameField) {
     if (![NSBundle loadNibNamed:@"Preferences" owner:self]) {
-      NSLog(@"Failed to load Preferences.nib");
-      NSBeep();
-      return;
+      [NSException raise:NSInternalInconsistencyException
+                  format:@"Preferences.gorm could not be loaded"];
     }
+    [self _removeButtonRow];
     [[richTextFontNameField window] setExcludedFromWindowsMenu:YES];
     [[richTextFontNameField window] setMenu:nil];
     [self updateUI];
@@ -117,83 +122,130 @@ static Preferences *sharedInstance = nil;
   [richTextFontNameField setRefusesFirstResponder:YES];
   [plainTextFontNameField setRefusesFirstResponder:YES];
   [plainTextEncodingPopup setRefusesFirstResponder:YES];
+  /* The size fields report every keystroke, so a size takes effect
+   * without pressing Return. */
+  [windowWidthField setDelegate:self];
+  [windowHeightField setDelegate:self];
+}
+
+/* Changes take effect as they are made, so the Revert, Set Default and
+ * Ok buttons of the panel have nothing left to do. */
+- (void)_removeButtonRow
+{
+  NSWindow *window = [richTextFontNameField window];
+  NSView *content = [window contentView];
+  NSArray *subviews = [[[content subviews] copy] autorelease];
+  NSEnumerator *e;
+  NSView *view;
+  CGFloat lowest = NSMaxY([content bounds]);
+  CGFloat shift;
+  NSSize size;
+
+  e = [subviews objectEnumerator];
+  while ((view = [e nextObject]) != nil) {
+    if ([view isKindOfClass:[NSButton class]]
+        && [(NSButton *)view target] == self
+        && (sel_isEqual([(NSButton *)view action], @selector(revert:))
+            || sel_isEqual([(NSButton *)view action], @selector(makeDefault:))
+            || sel_isEqual([(NSButton *)view action], @selector(ok:)))) {
+      [view removeFromSuperview];
+    } else {
+      lowest = MIN(lowest, NSMinY([view frame]));
+    }
+  }
+  if ([[content subviews] count] != [subviews count] - 3) {
+    [NSException raise:NSInternalInconsistencyException
+                format:@"Preferences.gorm no longer has the three buttons"];
+  }
+
+  shift = lowest - ContentBottomMargin;
+  e = [[content subviews] objectEnumerator];
+  while ((view = [e nextObject]) != nil) {
+    [view setFrameOrigin:NSMakePoint(NSMinX([view frame]),
+                                     NSMinY([view frame]) - shift)];
+  }
+  size = [content frame].size;
+  size.height -= shift;
+  [window setContentSize:size];
 }
 
 static void showFontInField(NSFont *font, NSTextField *field)
 {
   NSString *fontName = @"";
-  
+
   if (font) {
     fontName = [NSString stringWithFormat:@"%@ %g",
                          [font fontName], [font pointSize]];
   }
-  
+
   [field setStringValue:fontName];
 }
 
 - (void)updateUI
 {
-  showFontInField([displayedValues objectForKey:RichTextFont], richTextFontNameField);
-  showFontInField ([displayedValues objectForKey:PlainTextFont], plainTextFontNameField);
-  [deleteBackupMatrix selectCellWithTag:[[displayedValues objectForKey:DeleteBackup] boolValue] ? 1 : 0];
-  [saveFilesWritableButton setState: [[displayedValues objectForKey: SaveFilesWritable] boolValue]];
-  [appendBOMButton setState: [[displayedValues objectForKey: AppendBOM] boolValue]];
+  showFontInField([values objectForKey:RichTextFont], richTextFontNameField);
+  showFontInField([values objectForKey:PlainTextFont], plainTextFontNameField);
+  [deleteBackupMatrix selectCellWithTag:[[values objectForKey:DeleteBackup] boolValue] ? 1 : 0];
+  [saveFilesWritableButton setState:[[values objectForKey:SaveFilesWritable] boolValue]];
+  [appendBOMButton setState:[[values objectForKey:AppendBOM] boolValue]];
   /* The matrix tags its Rich text cell 0 and its Plain text cell 1. */
-  [richTextMatrix selectCellWithTag: [[displayedValues objectForKey: RichText] boolValue] ? 0 : 1];
-  [showPageBreaksButton setState: [[displayedValues objectForKey: ShowPageBreaks] boolValue]];
-
-  [windowWidthField setIntValue: [[displayedValues objectForKey: WindowWidth] intValue]];
-  [windowHeightField setIntValue: [[displayedValues objectForKey: WindowHeight] intValue]];
-
-  SetUpEncodingPopupButton(plainTextEncodingPopup, [[displayedValues objectForKey:PlainTextEncoding] intValue], YES);
+  [richTextMatrix selectCellWithTag:[[values objectForKey:RichText] boolValue] ? 0 : 1];
+  [windowWidthField setIntValue:[[values objectForKey:WindowWidth] intValue]];
+  [windowHeightField setIntValue:[[values objectForKey:WindowHeight] intValue]];
+  SetUpEncodingPopupButton(plainTextEncodingPopup, [[values objectForKey:PlainTextEncoding] intValue], YES);
 }
 
-/* Gets everything from UI except for fonts... */
+/* Returns NO, and keeps the stored size, while the field holds no
+ * usable size, which happens in the middle of typing a new one. */
+- (BOOL)_storeSizeFromField:(NSTextField *)field forKey:(NSString *)key
+{
+  NSScanner *scanner = [NSScanner scannerWithString:[field stringValue]];
+  int size;
+
+  if (![scanner scanInt:&size] || ![scanner isAtEnd]
+      || size < MinimumWindowSize || size > MaximumWindowSize) {
+    return NO;
+  }
+  [values setObject:[NSNumber numberWithInt:size] forKey:key];
+  return YES;
+}
+
 - (void)miscChanged:(id)sender
 {
-  static NSNumber  *yes = nil;
-  static NSNumber  *no = nil;
-  int              anInt;
+  [values setObject:[NSNumber numberWithBool:[[deleteBackupMatrix selectedCell] tag] != 0]
+             forKey:DeleteBackup];
+  [values setObject:[NSNumber numberWithBool:[[richTextMatrix selectedCell] tag] == 0]
+             forKey:RichText];
+  [values setObject:[NSNumber numberWithBool:[saveFilesWritableButton state] == NSOnState]
+             forKey:SaveFilesWritable];
+  [values setObject:[NSNumber numberWithBool:[appendBOMButton state] == NSOnState]
+             forKey:AppendBOM];
+  [values setObject:[NSNumber numberWithInt:[[plainTextEncodingPopup selectedItem] tag]]
+             forKey:PlainTextEncoding];
 
-  if (!yes) {
-    yes = [[NSNumber alloc] initWithBool:YES];
-    no = [[NSNumber alloc] initWithBool:NO];
+  /* A field left with an unusable size shows the size in effect again. */
+  if (![self _storeSizeFromField:windowWidthField forKey:WindowWidth]) {
+    [windowWidthField setIntValue:[[values objectForKey:WindowWidth] intValue]];
   }
-
-  [displayedValues setObject:([[deleteBackupMatrix selectedCell] tag] ? yes : no)
-                      forKey:DeleteBackup];
-  [displayedValues setObject:([[richTextMatrix selectedCell] tag] == 0 ? yes : no)
-                      forKey:RichText];
-  [displayedValues setObject:([saveFilesWritableButton state] ? yes : no)
-                      forKey:SaveFilesWritable];
-  [displayedValues setObject:([appendBOMButton state] ? yes : no)
-                      forKey:AppendBOM];
-  [displayedValues setObject:([showPageBreaksButton state] ? yes : no)
-                      forKey:ShowPageBreaks];
-  [displayedValues setObject:[NSNumber numberWithInt:[[plainTextEncodingPopup selectedItem] tag]]
-                      forKey:PlainTextEncoding];
-
-  anInt = [windowWidthField intValue];
-  if (anInt < 1 || anInt > 10000) {
-    anInt = [[displayedValues objectForKey:WindowWidth] intValue];
-    if (anInt < 1 || anInt > 10000)
-      anInt = [[defaultValues() objectForKey:WindowWidth] intValue];
-    [windowWidthField setIntValue:anInt];
-  } else {
-    [displayedValues setObject:[NSNumber numberWithInt:anInt]
-                        forKey:WindowWidth];
+  if (![self _storeSizeFromField:windowHeightField forKey:WindowHeight]) {
+    [windowHeightField setIntValue:[[values objectForKey:WindowHeight] intValue]];
   }
+  [self _save];
+}
 
-  anInt = [windowHeightField intValue];
-  if (anInt < 1 || anInt > 10000) {
-    anInt = [[displayedValues objectForKey:WindowHeight] intValue];
-    if (anInt < 1 || anInt > 10000)
-      anInt = [[defaultValues() objectForKey:WindowHeight] intValue];
-    [windowHeightField setIntValue:[[displayedValues objectForKey:WindowHeight] intValue]];
-  } else {
-    [displayedValues setObject:[NSNumber numberWithInt:anInt]
-                        forKey:WindowHeight];
+- (void)controlTextDidChange:(NSNotification *)notification
+{
+  NSTextField *field = [notification object];
+  NSString *key = (field == windowWidthField) ? WindowWidth : WindowHeight;
+
+  if ([self _storeSizeFromField:field forKey:key]) {
+    [self _save];
   }
+}
+
+- (void)controlTextDidEndEditing:(NSNotification *)notification
+{
+  [self miscChanged:[notification object]];
 }
 
 /**** Font changing code ****/
@@ -204,7 +256,7 @@ static BOOL changingRTFFont = NO;
 {
   changingRTFFont = YES;
   [[richTextFontNameField window] makeFirstResponder:[richTextFontNameField window]];
-  [[NSFontManager sharedFontManager] setSelectedFont:[curValues objectForKey:RichTextFont] isMultiple:NO];
+  [[NSFontManager sharedFontManager] setSelectedFont:[values objectForKey:RichTextFont] isMultiple:NO];
   [[NSFontManager sharedFontManager] orderFrontFontPanel:self];
 }
 
@@ -212,125 +264,84 @@ static BOOL changingRTFFont = NO;
 {
   changingRTFFont = NO;
   [[richTextFontNameField window] makeFirstResponder:[richTextFontNameField window]];
-  [[NSFontManager sharedFontManager] setSelectedFont:[curValues objectForKey:PlainTextFont] isMultiple:NO];
+  [[NSFontManager sharedFontManager] setSelectedFont:[values objectForKey:PlainTextFont] isMultiple:NO];
   [[NSFontManager sharedFontManager] orderFrontFontPanel:self];
 }
 
 - (void)changeFont:(id)fontManager
 {
-  if (changingRTFFont) {
-    [displayedValues setObject:[fontManager convertFont:[curValues objectForKey:RichTextFont]]
-                        forKey:RichTextFont];
-    showFontInField ([displayedValues objectForKey: RichTextFont], richTextFontNameField);
-  } else {
-    [displayedValues setObject:[fontManager convertFont:[curValues objectForKey:PlainTextFont]]
-                        forKey:PlainTextFont];
-    showFontInField ([displayedValues objectForKey: PlainTextFont], plainTextFontNameField);
-  }
-}
+  NSString *key = changingRTFFont ? RichTextFont : PlainTextFont;
+  NSTextField *field = changingRTFFont ? richTextFontNameField : plainTextFontNameField;
 
-/**** Commit/revert etc ****/
-
-- (void)commitDisplayedValues
-{
-  if (curValues != displayedValues) {
-    [curValues release];
-    curValues = [displayedValues copy];
-  }
-}
-
-- (void)discardDisplayedValues
-{
-  if (curValues != displayedValues) {
-    [displayedValues release];
-    displayedValues = [curValues mutableCopy];
-    [self updateUI];
-  }
-}
-
-- (void)ok:(id)sender
-{
-  [self commitDisplayedValues];
-  [[richTextFontNameField window] orderOut:self];
-}
-
-- (void)makeDefault:(id)sender
-{
-  [self commitDisplayedValues];
-  [Preferences saveDefaults];
-}
-
-- (void)revertToDefault:(id)sender
-{
-  [curValues release];
-  curValues = [defaultValues() copy];
-  [self discardDisplayedValues];
-}
-
-- (void)revert:(id)sender
-{
-  [self discardDisplayedValues];
+  [values setObject:[fontManager convertFont:[values objectForKey:key]] forKey:key];
+  showFontInField([values objectForKey:key], field);
+  [self _save];
 }
 
 /**** Code to deal with defaults ****/
-   
-#define getBoolDefault(name) \
-{id val = [defaults objectForKey:name]; \
-	  [dict setObject:val ? [NSNumber numberWithBool:[val boolValue]] : [defaultValues() objectForKey:name] forKey:name];}
 
-#define getIntDefault(name) \
-  {id val = [defaults objectForKey:name]; \
-	  [dict setObject:val ? [NSNumber numberWithInt:[val intValue]] : [defaultValues() objectForKey:name] forKey:name];}
-
-+ (NSDictionary *) preferencesFromDefaults
++ (NSMutableDictionary *)_preferencesFromDefaults
 {
-	NSUserDefaults		*defaults = [NSUserDefaults standardUserDefaults];
-	NSMutableDictionary	*dict = [NSMutableDictionary dictionaryWithCapacity: 10];
+  NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+  NSMutableDictionary *dict = [NSMutableDictionary dictionaryWithCapacity:16];
+  NSArray *boolKeys = [NSArray arrayWithObjects:RichText, DeleteBackup,
+    AppendBOM, ShowPageBreaks, SaveFilesWritable, OpenPanelFollowsMainWindow, nil];
+  NSArray *intKeys = [NSArray arrayWithObjects:WindowWidth, WindowHeight,
+    PlainTextEncoding, TabWidth, ForegroundLayoutToIndex, nil];
+  NSEnumerator *e;
+  NSString *key;
+  id value;
 
-	getBoolDefault (RichText);
-	getBoolDefault (DeleteBackup);
-	getBoolDefault (AppendBOM);
-	getBoolDefault (ShowPageBreaks);
-	getBoolDefault (SaveFilesWritable);
-	getBoolDefault (OpenPanelFollowsMainWindow);
-	getIntDefault (WindowWidth);
-	getIntDefault (WindowHeight);
-	getIntDefault (PlainTextEncoding);
-	getIntDefault (TabWidth);
-	getIntDefault (ForegroundLayoutToIndex);
-	[dict setObject: [NSFont userFontOfSize: 0.0] forKey: RichTextFont];
-	[dict setObject: [NSFont userFixedPitchFontOfSize: 0.0] forKey: PlainTextFont];
-
-	return dict;
+  e = [boolKeys objectEnumerator];
+  while ((key = [e nextObject]) != nil) {
+    value = [defaults objectForKey:key];
+    [dict setObject:(value ? [NSNumber numberWithBool:[value boolValue]]
+                           : [defaultValues() objectForKey:key])
+             forKey:key];
+  }
+  e = [intKeys objectEnumerator];
+  while ((key = [e nextObject]) != nil) {
+    value = [defaults objectForKey:key];
+    [dict setObject:(value ? [NSNumber numberWithInt:[value intValue]]
+                           : [defaultValues() objectForKey:key])
+             forKey:key];
+  }
+  [dict setObject:[NSFont userFontOfSize:0.0] forKey:RichTextFont];
+  [dict setObject:[NSFont userFixedPitchFontOfSize:0.0] forKey:PlainTextFont];
+  return dict;
 }
 
-#define setBoolDefault(name) \
-  {if ([[defaultValues() objectForKey:name] isEqual:[dict objectForKey:name]]) [defaults removeObjectForKey:name]; else [defaults setBool:[[dict objectForKey:name] boolValue] forKey:name];}
-
-#define setIntDefault(name) \
-  {if ([[defaultValues() objectForKey:name] isEqual:[dict objectForKey:name]]) [defaults removeObjectForKey:name]; else [defaults setInteger:[[dict objectForKey:name] intValue] forKey:name];}
-
-+ (void) savePreferencesToDefaults: (NSDictionary *)dict
+/* Values equal to the built-in defaults are removed rather than stored,
+ * so a later change of a default reaches users who never touched it. */
+- (void)_save
 {
-	NSUserDefaults	*defaults = [NSUserDefaults standardUserDefaults];
+  NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+  NSEnumerator *e = [values keyEnumerator];
+  NSString *key;
+  id value;
 
-	setBoolDefault (RichText);
-	setBoolDefault (DeleteBackup);
-	setBoolDefault (AppendBOM);
-	setBoolDefault (ShowPageBreaks);
-	setBoolDefault (SaveFilesWritable);
-	setBoolDefault (OpenPanelFollowsMainWindow);
-	setIntDefault (WindowWidth);
-	setIntDefault (WindowHeight);
-	setIntDefault (PlainTextEncoding);
-	setIntDefault (TabWidth);
-	setIntDefault (ForegroundLayoutToIndex);
-	if (![[dict objectForKey: RichTextFont] isEqual: [NSFont userFontOfSize: 0.0]])
-		[NSFont setUserFont: [dict objectForKey: RichTextFont]];
-	if (![[dict objectForKey: PlainTextFont] isEqual: [NSFont userFixedPitchFontOfSize: 0.0]])
-		[NSFont setUserFixedPitchFont: [dict objectForKey: PlainTextFont]];
-
-        [defaults synchronize];
+  while ((key = [e nextObject]) != nil) {
+    value = [values objectForKey:key];
+    /* NSFont stores the user fonts itself; setting an unchanged one
+     * would pin today's system font for good. */
+    if ([key isEqualToString:RichTextFont]) {
+      if (![value isEqual:[NSFont userFontOfSize:0.0]]) {
+        [NSFont setUserFont:value];
+      }
+    } else if ([key isEqualToString:PlainTextFont]) {
+      if (![value isEqual:[NSFont userFixedPitchFontOfSize:0.0]]) {
+        [NSFont setUserFixedPitchFont:value];
+      }
+    } else if ([[defaultValues() objectForKey:key] isEqual:value]) {
+      [defaults removeObjectForKey:key];
+    } else {
+      [defaults setObject:value forKey:key];
+    }
+  }
+  if (![defaults synchronize]) {
+    [NSException raise:NSInternalInconsistencyException
+                format:@"Preferences could not be saved"];
+  }
 }
 
 @end
