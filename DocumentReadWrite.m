@@ -315,17 +315,15 @@ defaultPadding (void)
   NSString      *actualFileNameToSave = [fileName stringByResolvingSymlinksInPath];	// follow links to save
   BOOL          success = NO;
 
-  if (curAttributes) {	// If not nil, the file exists...
+  /* The name~ file is only touched when backups are kept: otherwise it
+   * may well belong to another editor, and deleting it is not ours to do. */
+  if (curAttributes && ![[Preferences objectForKey: DeleteBackup] boolValue]) {
     NSString	*backupFileName = [actualFileNameToSave stringByAppendingString: @"~"];
 
-    if ([fileManager fileExistsAtPath: backupFileName]) {	// if there was a backup file, delete it
+    if ([fileManager fileExistsAtPath: backupFileName]) {
       [fileManager removeFileAtPath: backupFileName handler: nil];
     }
-
-    // if user wants to keep backups, move the old file aside
-    if (![[Preferences objectForKey: DeleteBackup] boolValue]) {
-      [fileManager movePath: actualFileNameToSave toPath: backupFileName handler: nil];
-    }
+    [fileManager movePath: actualFileNameToSave toPath: backupFileName handler: nil];
   }
 
   switch (encoding) {
