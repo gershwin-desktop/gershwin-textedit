@@ -20,7 +20,7 @@
 - (void) observeFile:(NSString*) file
 {
   NSFileManager *fm = [NSFileManager defaultManager];
-  NSDate *cd = [[fm attributesOfItemAtPath:file error:nil] fileModificationDate];
+  NSDate *cd = [[fm attributesOfItemAtPath:file error:NULL] fileModificationDate];
   if (cd) {
     [files setValue:cd forKey:file];
     [NSObject cancelPreviousPerformRequestsWithTarget:self];
@@ -36,7 +36,7 @@
 
   if (check) {
     for (NSString *file in [files allKeys]) {
-      NSDate *md = [[fm attributesOfItemAtPath:file error:nil] fileModificationDate];
+      NSDate *md = [[fm attributesOfItemAtPath:file error:NULL] fileModificationDate];
       NSDate *cd = [files valueForKey:file];
 
       if (!md) {

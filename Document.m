@@ -41,6 +41,7 @@
 
 @interface Document ()
 - (void)_enableUndoOnTextView:(NSTextView *)textView;
+- (void)showWindow;
 @end
 
 static NSWindow* _lastMainWindow;

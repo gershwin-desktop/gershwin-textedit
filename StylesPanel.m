@@ -8,12 +8,18 @@ NSData* dataForAttributes(NSDictionary* dict) {
 }
 
 NSDictionary* attributesForData(NSData* data) {
-  NSAttributedString* str = [[NSAttributedString alloc] initWithRTF:data documentAttributes:nil];
+  NSAttributedString* str = [[NSAttributedString alloc] initWithRTF:data documentAttributes:NULL];
   NSRange r = {0, 0};
   return [str attributesAtIndex:0 effectiveRange:&r];
 }
 
 #define STYLE_ITEM_TAG 52431
+
+@interface StylesPanel ()
+- (void) load;
+- (void) save;
+- (void) updateStylesMenu;
+@end
 
 @implementation StylesPanel
 

@@ -21,6 +21,12 @@
 #import "Preferences.h"
 #import "StylesPanel.h"
 
+@interface Controller ()
+- (void) _moveCloseToDocumentMenu;
+- (NSMenu *) _appMenu;
+- (void) _addMenuSeparators;
+@end
+
 @implementation Controller
 
 - (void)applicationDidFinishLaunching:(NSNotification *)note
