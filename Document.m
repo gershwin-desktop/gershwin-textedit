@@ -707,64 +707,68 @@ static BOOL hyphenationSupported(void)
   return hyphenationSupported() ? [[self layoutManager] hyphenationFactor] : 0.0;
 }
 
+/* The font and paragraph style every character of a plain text document
+ * has, and that new text in a rich text document starts with. */
+- (NSDictionary *) _textAttributesForRichText:(BOOL)flag
+{
+  return [NSDictionary dictionaryWithObjectsAndKeys:
+                         [Preferences objectForKey:(flag ? RichTextFont : PlainTextFont)],
+                         NSFontAttributeName,
+                         [NSParagraphStyle defaultParagraphStyle],
+                         NSParagraphStyleAttributeName,
+                         nil];
+}
+
+/* Everything that goes with being rich or plain text except the
+ * attributes of the text itself, so a document whose text was built
+ * elsewhere does not have to edit all of it again. */
+- (void) _setUpForRichText:(BOOL)flag
+{
+  NSTextView           *view = [self firstTextView];
+  NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+
+  isRichText = flag;
+
+  /* Tab stops are only adjusted in plain text. */
+  [center removeObserver:self
+                    name:NSTextStorageDidProcessEditingNotification
+                  object:textStorage];
+  if (!isRichText)
+    {
+      [self removeAttachments];
+      [center addObserver:self
+                 selector:@selector(textStorageDidProcessEditing:)
+                     name:NSTextStorageDidProcessEditingNotification
+                   object:textStorage];
+    }
+
+  [view setRichText:isRichText];
+  [view setUsesRuler:isRichText];	// If NO, get rid of the ruler
+  [view setImportsGraphics:isRichText];
+  [view setTypingAttributes:[self _textAttributesForRichText:isRichText]];
+}
+
 /*
   Doesn't check to see if the prev value is the same! Otherwise the
   first time doesn't work.
 */
 - (void) setRichText:(BOOL)flag
 {
-  NSTextView          *view = [self firstTextView];
-  NSMutableDictionary *textAttributes = [[NSMutableDictionary alloc] initWithCapacity:2];
+  NSTextView   *view = [self firstTextView];
+  NSDictionary *textAttributes = [self _textAttributesForRichText:flag];
 
-  isRichText = flag;
-
-  if (isRichText)
-    {
-      [textAttributes setObject:[Preferences objectForKey: RichTextFont]
-                         forKey:NSFontAttributeName];
-
-      [textAttributes setObject:[NSParagraphStyle defaultParagraphStyle]
-                         forKey:NSParagraphStyleAttributeName];
-
-      // Make sure we aren't watching the DidProcessEditing notification
-      // since we don't adjust tab stops in rich text.
-      [[NSNotificationCenter defaultCenter]
-			removeObserver:self
-                                  name:NSTextStorageDidProcessEditingNotification
-                                object:[self textStorage]];
-    }
-  else
-    {
-      [textAttributes setObject:[Preferences objectForKey:PlainTextFont]
-                         forKey:NSFontAttributeName];
-      [textAttributes setObject:[NSParagraphStyle defaultParagraphStyle]
-                         forKey:NSParagraphStyleAttributeName];
-      [self removeAttachments];
-		
-      // Register for DidProcessEditing to fix the tabstops.
-      [[NSNotificationCenter defaultCenter]
-			addObserver:self
-			   selector:@selector(textStorageDidProcessEditing:)
-                               name:NSTextStorageDidProcessEditingNotification
-                             object:[self textStorage]];
-    }
-	
-  [view setRichText:isRichText];
-  [view setUsesRuler:isRichText];	// If NO, get rid of the ruler
-  [view setImportsGraphics:isRichText];
+  [self _setUpForRichText:flag];
 
   if ([textStorage length])
     {
-      NSTextView *tv = [self firstTextView];
-      if ([tv shouldChangeTextInRange:NSMakeRange(0, [textStorage length])
-                    replacementString:nil]) {
+      if ([view shouldChangeTextInRange:NSMakeRange(0, [textStorage length])
+                      replacementString:nil]) {
         [textStorage setAttributes:textAttributes range:NSMakeRange(0, [textStorage length])];
-        [tv didChangeText];
+        [view didChangeText];
       }
     }
 
   [view setTypingAttributes:textAttributes];
-  [textAttributes release];
 }
 
 - (BOOL) isRichText

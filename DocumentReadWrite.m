@@ -281,16 +281,35 @@ defaultPadding (void)
 
               if (fileContents)
                 {
-                  [textStorage beginEditing];
-                  [[textStorage mutableString] setString: fileContents];
-                  [textStorage endEditing];
-                  /* Apply the plain text attributes outside of the edit block:
-                     setRichText: notifies the text view (shouldChangeTextIn
-                     Range:/didChangeText), and that scrolls the selection into
-                     view, which generates glyphs.  Glyph generation while the
-                     text storage still has unprocessed editing raises an
-                     NSGenericException and the document never opens. */
-                  [self setRichText: NO];
+                  /* The text is put in a storage no layout manager watches
+                     yet: an edit of the whole document in the shown one
+                     would move the insertion point to its end, which lays
+                     out and scrolls to all of it. */
+                  NSTextStorage *newTextStorage = [[NSTextStorage alloc] init];
+                  NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+
+                  /* Tab stops are set while the edit is processed. */
+                  [center addObserver:self
+                             selector:@selector(textStorageDidProcessEditing:)
+                                 name:NSTextStorageDidProcessEditingNotification
+                               object:newTextStorage];
+                  [newTextStorage beginEditing];
+                  [newTextStorage replaceCharactersInRange:NSMakeRange(0, 0)
+                                                withString:fileContents];
+                  [newTextStorage setAttributes:[self _textAttributesForRichText:NO]
+                                          range:NSMakeRange(0, [newTextStorage length])];
+                  [newTextStorage endEditing];
+                  [center removeObserver:self
+                                    name:NSTextStorageDidProcessEditingNotification
+                                  object:newTextStorage];
+
+                  [center removeObserver:self
+                                    name:NSTextStorageDidProcessEditingNotification
+                                  object:textStorage];
+                  [[self layoutManager] replaceTextStorage:newTextStorage];
+                  [textStorage release];
+                  textStorage = newTextStorage;
+                  [self _setUpForRichText:NO];
                   [fileContents release];
                   encodingIfPlainText = encoding;
                   documentEncoding = encoding;

@@ -94,6 +94,11 @@ extern void SetUpEncodingPopupButton(NSPopUpButton *popup, int selectedEncoding,
 */
 - (BOOL) isRichText;
 - (void) setRichText: (BOOL)flag;
+/* The font and paragraph style text starts with in a rich or plain text
+ * document. */
+- (NSDictionary *) _textAttributesForRichText: (BOOL)flag;
+/* Sets up the view for rich or plain text without touching the text. */
+- (void) _setUpForRichText: (BOOL)flag;
 
 /*
   Hyphenation factor (0.0-1.0, 0.0 == disabled)
