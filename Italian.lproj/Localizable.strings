@@ -168,3 +168,5 @@
 "Footer" = "Pi\U00E8 di pagina";
 "Undo %@" = "Annulla %@";
 "Redo %@" = "Ripeti %@";
+"Prevent Editing" = "Impedisci le modifiche";
+"Allow Editing" = "Consenti le modifiche";

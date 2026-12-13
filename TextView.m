@@ -51,9 +51,27 @@ static BOOL IsRichTextOnly(SEL action)
     || sel_isEqual(action, @selector(performStylesPanelAction:));
 }
 
+/* The commands of TextEdit's own that change the text; NSTextView turns
+ * off its own ones in a text that cannot be edited. */
+static BOOL ChangesText(SEL action)
+{
+  return sel_isEqual(action, @selector(pasteRuler:))
+    || sel_isEqual(action, @selector(alignLeft:))
+    || sel_isEqual(action, @selector(alignCenter:))
+    || sel_isEqual(action, @selector(alignRight:))
+    || sel_isEqual(action, @selector(alignJustified:))
+    || sel_isEqual(action, @selector(underline:))
+    || sel_isEqual(action, @selector(pasteFont:))
+    || sel_isEqual(action, @selector(orderFrontLinkPanel:))
+    || sel_isEqual(action, @selector(performStylesPanelAction:));
+}
+
 - (BOOL) validateUserInterfaceItem:(id<NSValidatedUserInterfaceItem>)item
 {
   if (![self isRichText] && IsRichTextOnly([item action])) {
+    return NO;
+  }
+  if (![self isEditable] && ChangesText([item action])) {
     return NO;
   }
   return [super validateUserInterfaceItem:item];

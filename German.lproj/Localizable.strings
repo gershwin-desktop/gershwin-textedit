@@ -168,3 +168,5 @@
 "Footer" = "Fu\U00DFzeile";
 "Undo %@" = "%@ widerrufen";
 "Redo %@" = "%@ wiederholen";
+"Prevent Editing" = "Bearbeiten verhindern";
+"Allow Editing" = "Bearbeiten erlauben";

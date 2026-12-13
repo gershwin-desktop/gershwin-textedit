@@ -633,8 +633,19 @@ static void SetKey(NSMenuItem *item, NSString *key, NSUInteger modifiers)
     alignLeft, center, justify, alignRight, [NSNull null],
     ruler, copyRuler, pasteRuler, nil]);
 
-  SetKey(ItemWithAction(format, @selector(toggleRich:)), @"T", NSCommandKeyMask);
+  NSMenuItem *rich = ItemWithAction(format, @selector(toggleRich:));
+  NSMenuItem *preventEditing;
+
+  if (rich == nil) {
+    [NSException raise:NSInternalInconsistencyException
+                format:@"The Format menu lacks Make Plain Text"];
+  }
+  SetKey(rich, @"T", NSCommandKeyMask);
   SetKey(ItemWithAction(format, @selector(togglePageBreaks:)), @"W", NSCommandKeyMask);
+  preventEditing = [[[NSMenuItem alloc] initWithTitle:_(@"Prevent Editing")
+                                               action:@selector(toggleReadOnly:)
+                                        keyEquivalent:@""] autorelease];
+  [format insertItem:preventEditing atIndex:[format indexOfItem:rich] + 1];
 }
 
 /* The other applications on the desktop have a Window menu with

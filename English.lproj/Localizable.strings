@@ -324,3 +324,9 @@
 /* Edit > Undo and Redo; %@ is the name of the change */
 "Undo %@" = "Undo %@";
 "Redo %@" = "Redo %@";
+
+/* Format menu item that makes the document read-only */
+"Prevent Editing" = "Prevent Editing";
+
+/* Format menu item that makes a read-only document editable again */
+"Allow Editing" = "Allow Editing";

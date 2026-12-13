@@ -28,20 +28,24 @@ static const unsigned char	rtfHeader[]		= {'{', '\\', 'r', 't', 'f'};
 
 - (id) initWithRTF:(NSData *)data
           viewSize:(NSSize *)size
- hyphenationFactor:(float *)factor;
+ hyphenationFactor:(float *)factor
+documentAttributes:(NSDictionary **)docAttrs;
 
 - (id) initWithRTFDFile: (NSString *)path
                viewSize:(NSSize *)size
-      hyphenationFactor:(float *)factor;
+      hyphenationFactor:(float *)factor
+     documentAttributes:(NSDictionary **)docAttrs;
 
 - (BOOL) writeRTFDToFile: (NSString *)path
          updateFilenames: (BOOL)flag
                 viewSize: (NSSize)size
-       hyphenationFactor: (float)factor;
+       hyphenationFactor: (float)factor
+      documentAttributes: (NSDictionary *)docAttrs;
 
 - (NSData *) RTFFromRange: (NSRange)range
                  viewSize: (NSSize)size
-        hyphenationFactor: (float)factor;
+        hyphenationFactor: (float)factor
+       documentAttributes: (NSDictionary *)docAttrs;
 
 @end
 			
@@ -63,14 +67,13 @@ defaultPadding (void)
 - (id) initWithRTF:(NSData *)data
           viewSize:(NSSize *)size 
  hyphenationFactor:(float *)factor
+documentAttributes:(NSDictionary **)docAttrs
 {
-  NSDictionary	*docAttrs;
-
-  if ((self = [self initWithRTF: data documentAttributes: &docAttrs])) {
+  if ((self = [self initWithRTF: data documentAttributes: docAttrs])) {
     NSValue		*value;
     NSNumber	*number;
 
-    if (size && (value = [docAttrs objectForKey: @"PaperSize"])) {
+    if (size && (value = [*docAttrs objectForKey: @"PaperSize"])) {
       *size = [value sizeValue];
 
       /* The size has the 12 pt padding from old Edit; compensate for that... Note that we should really be getting the margins here! */
@@ -78,7 +81,7 @@ defaultPadding (void)
         size->width = size->width - (6.0 * 2) + (defaultPadding () * 2);
     }
 
-    if (factor && (number = [docAttrs objectForKey: @"HyphenationFactor"]))
+    if (factor && (number = [*docAttrs objectForKey: @"HyphenationFactor"]))
       *factor = [number floatValue];
   }
   return self; 
@@ -87,14 +90,13 @@ defaultPadding (void)
 - (id) initWithRTFDFile:(NSString *)path 
                viewSize:(NSSize *)size
       hyphenationFactor:(float *)factor
+     documentAttributes:(NSDictionary **)docAttrs
 {
-  NSDictionary	*docAttrs;
-
-  if ((self = [self initWithPath: path documentAttributes: &docAttrs])) {
+  if ((self = [self initWithPath: path documentAttributes: docAttrs])) {
     NSValue		*value;
     NSNumber	*number;
 
-    if (size && (value = [docAttrs objectForKey: @"PaperSize"])) {
+    if (size && (value = [*docAttrs objectForKey: @"PaperSize"])) {
       *size = [value sizeValue];
 
       // The size has the 12 pt padding from old Edit; compensate for that...
@@ -103,7 +105,7 @@ defaultPadding (void)
         size->width = size->width - (6.0 * 2) + (defaultPadding () * 2);
     }
 
-    if (factor && (number = [docAttrs objectForKey:@"HyphenationFactor"]))
+    if (factor && (number = [*docAttrs objectForKey:@"HyphenationFactor"]))
       *factor = [number floatValue];
   }
   return self;
@@ -113,8 +115,12 @@ defaultPadding (void)
          updateFilenames:(BOOL)flag
                 viewSize:(NSSize)size
        hyphenationFactor:(float)factor
+      documentAttributes:(NSDictionary *)docAttrs
 {
-  NSDictionary	*dict = [NSDictionary dictionaryWithObjectsAndKeys: [NSValue valueWithSize: NSMakeSize (size.width + (6.0 * 2) - (defaultPadding () * 2), size.height)], @"PaperSize", [NSNumber numberWithFloat: factor], @"HyphenationFactor", nil];
+  NSMutableDictionary	*dict = [NSMutableDictionary dictionaryWithDictionary: docAttrs];
+
+  [dict setObject: [NSValue valueWithSize: NSMakeSize (size.width + (6.0 * 2) - (defaultPadding () * 2), size.height)] forKey: @"PaperSize"];
+  [dict setObject: [NSNumber numberWithFloat: factor] forKey: @"HyphenationFactor"];
   NSFileWrapper	*wrapper = [self RTFDFileWrapperFromRange: NSMakeRange (0, [self length]) documentAttributes: dict];
 
   if (wrapper) {
@@ -127,8 +133,12 @@ defaultPadding (void)
 - (NSData *) RTFFromRange:(NSRange)range
                  viewSize:(NSSize)size
         hyphenationFactor:(float)factor
+       documentAttributes:(NSDictionary *)docAttrs
 {
-  NSDictionary	*dict = [NSDictionary dictionaryWithObjectsAndKeys: [NSValue valueWithSize: NSMakeSize (size.width + (6.0 * 2) - (defaultPadding () * 2), size.height)], @"PaperSize", [NSNumber numberWithFloat: factor], @"HyphenationFactor", nil];
+  NSMutableDictionary	*dict = [NSMutableDictionary dictionaryWithDictionary: docAttrs];
+
+  [dict setObject: [NSValue valueWithSize: NSMakeSize (size.width + (6.0 * 2) - (defaultPadding () * 2), size.height)] forKey: @"PaperSize"];
+  [dict setObject: [NSNumber numberWithFloat: factor] forKey: @"HyphenationFactor"];
 
   return [self RTFFromRange: range documentAttributes: dict];
 }
@@ -140,9 +150,27 @@ defaultPadding (void)
 - (BOOL) _loadFromPath:(NSString *)fileName
               encoding:(int)encoding
    undecodableEncoding:(int *)undecodableEncoding;
+- (void) _takeDocumentAttributes:(NSDictionary *)docAttrs;
+- (NSDictionary *) _documentAttributesForSaving;
 @end
 
 @implementation Document (ReadWrite)
+
+/* The settings a rich text file holds besides its text and layout. */
+- (void) _takeDocumentAttributes:(NSDictionary *)docAttrs
+{
+  [self setReadOnly:[[docAttrs objectForKey:NSReadOnlyDocumentAttribute] intValue] > 0];
+}
+
+- (NSDictionary *) _documentAttributesForSaving
+{
+  NSMutableDictionary *docAttrs = [NSMutableDictionary dictionary];
+
+  if (isReadOnly) {
+    [docAttrs setObject:[NSNumber numberWithInt:1] forKey:NSReadOnlyDocumentAttribute];
+  }
+  return docAttrs;
+}
 
 NSString * const DocumentErrorDomain = @"io.github.gershwin-desktop.TextEdit";
 
@@ -270,9 +298,11 @@ static NSError *OpenError(NSString *fileName, int undecodableEncoding)
     {
       NSSize         size = NSZeroSize;
       float          factor = 0.0;
+      NSDictionary   *docAttrs = nil;
       NSTextStorage  *newTextStorage = [[NSTextStorage alloc] initWithRTFDFile:fileName
                                                                       viewSize:&size
-                                                             hyphenationFactor:&factor];
+                                                             hyphenationFactor:&factor
+                                                            documentAttributes:&docAttrs];
 
       if (newTextStorage)
         {
@@ -285,6 +315,7 @@ static NSError *OpenError(NSString *fileName, int undecodableEncoding)
           [[self layoutManager] replaceTextStorage: newTextStorage];
           [textStorage release];
           textStorage = newTextStorage;
+          [self _takeDocumentAttributes: docAttrs];
           success = YES;
           documentEncoding = encoding;
         }
@@ -300,9 +331,11 @@ static NSError *OpenError(NSString *fileName, int undecodableEncoding)
             {
               NSSize        size = NSZeroSize;
               float         factor = 0.0;
+              NSDictionary  *docAttrs = nil;
               NSTextStorage *newTextStorage = [[NSTextStorage alloc] initWithRTF:fileContentsAsData
                                                                         viewSize:&size
-                                                               hyphenationFactor:&factor];
+                                                               hyphenationFactor:&factor
+                                                              documentAttributes:&docAttrs];
 
               if (newTextStorage)
                 {
@@ -315,6 +348,7 @@ static NSError *OpenError(NSString *fileName, int undecodableEncoding)
                   [[self layoutManager] replaceTextStorage:newTextStorage];
                   [textStorage release];
                   textStorage = newTextStorage;
+                  [self _takeDocumentAttributes:docAttrs];
                   documentEncoding = encoding;
                   success = YES;
                 }
@@ -414,11 +448,11 @@ static NSError *OpenError(NSString *fileName, int undecodableEncoding)
 
   switch (encoding) {
   case RichTextWithGraphicsStringEncoding:
-    success = [textStorage writeRTFDToFile: actualFileNameToSave updateFilenames: updateFileNamesFlag viewSize: [self viewSize] hyphenationFactor: [self hyphenationFactor]];
+    success = [textStorage writeRTFDToFile: actualFileNameToSave updateFilenames: updateFileNamesFlag viewSize: [self viewSize] hyphenationFactor: [self hyphenationFactor] documentAttributes: [self _documentAttributesForSaving]];
     break;
 
   case RichTextStringEncoding: {
-    NSData *data = [textStorage RTFFromRange: NSMakeRange (0, [textStorage length]) viewSize: [self viewSize] hyphenationFactor: [self hyphenationFactor]];
+    NSData *data = [textStorage RTFFromRange: NSMakeRange (0, [textStorage length]) viewSize: [self viewSize] hyphenationFactor: [self hyphenationFactor] documentAttributes: [self _documentAttributesForSaving]];
     success = data && [data writeToFile: actualFileNameToSave atomically: YES];
     break;
   }

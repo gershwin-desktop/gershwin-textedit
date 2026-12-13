@@ -168,3 +168,5 @@
 "Footer" = "Pied de page";
 "Undo %@" = "Annuler %@";
 "Redo %@" = "R\U00E9tablir %@";
+"Prevent Editing" = "Emp\U00EAcher la modification";
+"Allow Editing" = "Autoriser la modification";

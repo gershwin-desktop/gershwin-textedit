@@ -105,6 +105,7 @@ UntitledDocumentTitle(NSUInteger number)
  * is set up here. */
 - (void)_configureTextView:(NSTextView *)textView
 {
+  [textView setEditable:!isReadOnly];
   [textView setAllowsUndo:YES];
   [textView setUsesFindPanel:YES];
   [textView setDelegate:self];
@@ -855,6 +856,29 @@ static BOOL hyphenationSupported(void)
 {
   [self setRichText:flag];
   [self setDocumentEdited:YES];
+}
+
+- (BOOL) isReadOnly
+{
+  return isReadOnly;
+}
+
+- (void) setReadOnly:(BOOL)flag
+{
+  isReadOnly = flag;
+  for (NSTextContainer *container in [[self layoutManager] textContainers]) {
+    [[container textView] setEditable:!flag];
+  }
+}
+
+/* Rich text keeps the setting in its file, so changing it there is a
+ * change to save; plain text cannot hold it. */
+- (void) toggleReadOnly:(id)sender
+{
+  [self setReadOnly:!isReadOnly];
+  if (isRichText) {
+    [self setDocumentEdited:YES];
+  }
 }
 
 - (void) togglePageBreaks:(id)sender
@@ -1778,6 +1802,13 @@ validateToggleItem (NSMenuItem *aCell, BOOL useFirst,
   }
   if (sel_isEqual(action, @selector(toggleRich:))) {
     validateToggleItem(aCell, [self isRichText], _(@"&Make Plain Text"), _(@"&Make Rich Text"));
+    return !isReadOnly;
+  }
+  else if (sel_isEqual(action, @selector(toggleReadOnly:))) {
+    validateToggleItem(aCell, isReadOnly, _(@"Allow Editing"), _(@"Prevent Editing"));
+  }
+  else if (sel_isEqual(action, @selector(chooseAndAttachFiles:))) {
+    return !isReadOnly;
   }
   else if (sel_isEqual(action, @selector(togglePageBreaks:))) {
     validateToggleItem(aCell, [self hasMultiplePages], _(@"&Wrap to Window"), _(@"&Wrap to Page"));

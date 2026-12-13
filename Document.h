@@ -68,6 +68,7 @@ extern void SetUpEncodingPopupButton(NSPopUpButton *popup, int selectedEncoding,
   BOOL	hasMultiplePages;
   BOOL	isRichText;
   BOOL  isSelecting;
+  BOOL  isReadOnly;
   int	encodingIfPlainText;
   NSUInteger untitledNumber;	 /* 0 until the document is first untitled */
   NSUndoManager *undoManager;
@@ -122,6 +123,14 @@ extern void SetUpEncodingPopupButton(NSPopUpButton *popup, int selectedEncoding,
 - (NSDictionary *) _textAttributesForRichText: (BOOL)flag;
 /* Sets up the view for rich or plain text without touching the text. */
 - (void) _setUpForRichText: (BOOL)flag;
+
+/*
+  A read-only document can be selected, copied and printed but not
+  changed; rich text keeps the setting in its file.
+*/
+- (BOOL) isReadOnly;
+- (void) setReadOnly: (BOOL)flag;
+- (void) toggleReadOnly: (id)sender;
 
 /*
   Hyphenation factor (0.0-1.0, 0.0 == disabled)

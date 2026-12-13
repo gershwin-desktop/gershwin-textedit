@@ -168,3 +168,5 @@
 "Footer" = "Pie de p\U00E1gina";
 "Undo %@" = "Deshacer %@";
 "Redo %@" = "Rehacer %@";
+"Prevent Editing" = "Impedir la edici\U00F3n";
+"Allow Editing" = "Permitir la edici\U00F3n";
