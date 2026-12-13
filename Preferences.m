@@ -10,6 +10,7 @@
 */
 
 #import "Preferences.h"
+#import "Localization.h"
 #import <Foundation/Foundation.h>
 #import <AppKit/AppKit.h>
 
@@ -40,6 +41,7 @@ static NSDictionary *defaultValues (void)
 - (void)_save;
 - (void)updateUI;
 - (void)_removeButtonRow;
+- (void)_fitTranslatedText;
 - (BOOL)_storeSizeFromField:(NSTextField *)field forKey:(NSString *)key;
 + (NSMutableDictionary *)_preferencesFromDefaults;
 @end
@@ -107,6 +109,8 @@ static Preferences *sharedInstance = nil;
       [NSException raise:NSInternalInconsistencyException
                   format:@"Preferences.gorm could not be loaded"];
     }
+    LocalizeWindow([richTextFontNameField window]);
+    [self _fitTranslatedText];
     [self _removeButtonRow];
     [[richTextFontNameField window] setExcludedFromWindowsMenu:YES];
     [[richTextFontNameField window] setMenu:nil];
@@ -170,6 +174,39 @@ static Preferences *sharedInstance = nil;
   [window setContentSize:NSMakeSize(NSWidth(used) + 2 * ContentSideMargin,
                                     NSHeight(used) + ContentTopMargin
                                     + ContentBottomMargin)];
+}
+
+/* The interface file sizes the panel for English; translations are often
+ * longer. All boxes keep one width so their edges line up. */
+- (void)_fitTranslatedText
+{
+  NSView *content = [[richTextFontNameField window] contentView];
+  NSArray *keep = [NSArray arrayWithObjects:richTextFontNameField,
+                           plainTextFontNameField, nil];
+  CGFloat growth = 0;
+
+  for (NSView *view in [content subviews]) {
+    if ([view isKindOfClass:[NSBox class]]) {
+      /* Not inside MAX(), which would lay the box out twice. */
+      CGFloat boxGrowth = FitContentsToText([[(NSBox *)view contentView] subviews], keep);
+
+      growth = MAX(growth, boxGrowth);
+    }
+  }
+  for (NSView *view in [content subviews]) {
+    if ([view isKindOfClass:[NSBox class]]) {
+      NSRect frame = [view frame];
+
+      frame.size.width += growth;
+      [view setFrame:frame];
+      [view setNeedsDisplay:YES];
+    }
+  }
+  /* The pop-up spans its box, so it widens with it. */
+  NSRect popupFrame = [plainTextEncodingPopup frame];
+
+  popupFrame.size.width += growth;
+  [plainTextEncodingPopup setFrame:popupFrame];
 }
 
 static void showFontInField(NSFont *font, NSTextField *field)

@@ -1,4 +1,5 @@
 #import "TextView.h"
+#import "Localization.h"
 #import <objc/runtime.h>
 
 @implementation TextView
@@ -139,8 +140,11 @@ static BOOL IsRichTextOnly(SEL action)
 {
   if (!linkPanel) {
     if (![NSBundle loadNibNamed:@"LinkPanel" owner:self]) {
-      NSLog (@"Failed to load LinkPanel");
+      [NSException raise:NSInternalInconsistencyException
+                  format:@"LinkPanel.gorm could not be loaded"];
     }
+    LocalizeWindow(linkPanel);
+    FitWindowToText(linkPanel);
   }
   NSRange r = {0, 0};
 

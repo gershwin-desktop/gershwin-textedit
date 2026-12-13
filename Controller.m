@@ -19,6 +19,7 @@
 #import "Controller.h"
 #import "Document.h"
 #import "Preferences.h"
+#import "Localization.h"
 #import "StylesPanel.h"
 
 @interface Controller ()
@@ -268,6 +269,9 @@ shouldCloseForQuit:(BOOL)shouldClose
   [self _arrangeFormatMenu];
   [self _arrangeWindowMenu];
   [self _arrangeEditMenu];
+  /* Last: the steps above find the interface file's items by their
+   * English titles. */
+  LocalizeMenu([NSApp mainMenu]);
 }
 
 /* The interface file stores Open Recent without the action that opens a

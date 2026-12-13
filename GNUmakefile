@@ -21,13 +21,17 @@ TextEdit_RESOURCE_FILES= \
 	rtfd.tiff \
 	text.tiff
 
-TextEdit_LOCALIZED_RESOURCE_FILES= \
+# The interface files exist in English only and are translated as they
+# load, so they are not localized resources.
+TextEdit_RESOURCE_FILES += \
 	Document.gorm \
 	Edit.gorm \
 	LinkPanel.gorm \
 	StylesPanel.gorm \
 	EncodingAccessory.gorm \
-	Preferences.gorm \
+	Preferences.gorm
+
+TextEdit_LOCALIZED_RESOURCE_FILES= \
 	Localizable.strings
 
 TextEdit_LANGUAGES= English
@@ -44,7 +48,8 @@ TextEdit_HEADER_FILES= \
 	ScalingScrollView.h \
 	TextView.h \
 	StylesPanel.h \
-	FileObserver.h
+	FileObserver.h \
+	Localization.h
 
 TextEdit_OBJC_FILES= \
 	Controller.m \
@@ -57,6 +62,7 @@ TextEdit_OBJC_FILES= \
 	TextView.m \
 	StylesPanel.m \
 	FileObserver.m \
+	Localization.m \
 	STScriptingSupport.m
 
 TextEdit_OBJC_FILES += Edit_main.m

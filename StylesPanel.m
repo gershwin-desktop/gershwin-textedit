@@ -1,5 +1,6 @@
 #import <AppKit/AppKit.h>
 #import "StylesPanel.h"
+#import "Localization.h"
 #import "Preferences.h"
 
 /* Styles are stored in the defaults as the RTF of one styled character,
@@ -55,7 +56,12 @@ static id sharedStylesPanel = nil;
 + (id) sharedInstance {
   if (! sharedStylesPanel) {
     sharedStylesPanel = [[self alloc] init];
-    [NSBundle loadNibNamed:@"StylesPanel" owner:sharedStylesPanel];
+    if (![NSBundle loadNibNamed:@"StylesPanel" owner:sharedStylesPanel]) {
+      [NSException raise:NSInternalInconsistencyException
+                  format:@"StylesPanel.gorm could not be loaded"];
+    }
+    LocalizeWindow(((StylesPanel *)sharedStylesPanel)->panel);
+    FitWindowToText(((StylesPanel *)sharedStylesPanel)->panel);
   }
   return sharedStylesPanel;
 }
@@ -146,15 +152,15 @@ static id sharedStylesPanel = nil;
   }
   else {
     NSMutableDictionary* it = [NSMutableDictionary dictionary];
-    [it setValue:@"Body" forKey:@"title"];
+    [it setValue:_(@"Body") forKey:@"title"];
     [styles addObject:it];
     
     it = [NSMutableDictionary dictionary];
-    [it setValue:@"Header" forKey:@"title"];
+    [it setValue:_(@"Header") forKey:@"title"];
     [styles addObject:it];
     
     it = [NSMutableDictionary dictionary];
-    [it setValue:@"Footer" forKey:@"title"];
+    [it setValue:_(@"Footer") forKey:@"title"];
     [styles addObject:it];
   }
 }

@@ -36,6 +36,7 @@
 #import "Document.h"
 #import "MultiplePageView.h"
 #import "TextView.h"
+#import "Localization.h"
 #import "Preferences.h"
 
 @interface Document ()
@@ -59,6 +60,31 @@ UntitledDocumentTitle(NSUInteger number)
   }
   return [NSString stringWithFormat:_(@"Untitled %lu"), (unsigned long)number];
 }
+
+/* libs-base names Undo and Redo in few languages; TextEdit's own table
+ * has every language TextEdit ships. */
+@interface DocumentUndoManager : NSUndoManager
+@end
+
+@implementation DocumentUndoManager
+
+- (NSString *)undoMenuTitleForUndoActionName:(NSString *)name
+{
+  if ([name length] == 0) {
+    return _(@"Undo");
+  }
+  return [NSString stringWithFormat:_(@"Undo %@"), name];
+}
+
+- (NSString *)redoMenuTitleForUndoActionName:(NSString *)name
+{
+  if ([name length] == 0) {
+    return _(@"Redo");
+  }
+  return [NSString stringWithFormat:_(@"Redo %@"), name];
+}
+
+@end
 
 @implementation Document
 
@@ -105,7 +131,7 @@ UntitledDocumentTitle(NSUInteger number)
 
   self = [super init];
   textStorage = [[NSTextStorage alloc] init];
-  undoManager = [[NSUndoManager alloc] init];
+  undoManager = [[DocumentUndoManager alloc] init];
 
   if (![NSBundle loadNibNamed:@"Document" owner:self]) {
     NSLog (@"Failed to load Document.nib");
@@ -644,8 +670,10 @@ static NSView *encodingAccessory = nil;
 {
   if (!encodingAccessory) {
     if (![NSBundle loadNibNamed:@"EncodingAccessory" owner:self]) {
-      NSLog (@"Failed to load EncodingAccessory.nib");
+      [NSException raise:NSInternalInconsistencyException
+                  format:@"EncodingAccessory.gorm could not be loaded"];
     }
+    LocalizeView(encodingAccessory);
   }
 
   SetUpEncodingPopupButton(encodingPopupButton, encoding, includeDefaultItem);

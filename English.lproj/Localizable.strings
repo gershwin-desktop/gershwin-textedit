@@ -211,3 +211,102 @@
 /* Alert shown when a chosen file cannot be attached; %@ is its name */
 "The file \"%@\" could not be attached." = "The file \"%@\" could not be attached.";
 "It could not be read. No files were attached." = "It could not be read. No files were attached.";
+
+/* Document menu */
+"Document" = "Document";
+"New" = "New";
+"Open..." = "Open...";
+"Open Recent" = "Open Recent";
+"Close" = "Close";
+"Save As..." = "Save As...";
+"Save To..." = "Save To...";
+"Save All" = "Save All";
+"Reread" = "Reread";
+"Revert to Saved" = "Revert to Saved";
+"Page Setup..." = "Page Setup...";
+"Print..." = "Print...";
+
+/* Main menu */
+"TextEdit" = "TextEdit";
+"Services" = "Services";
+"Edit" = "Edit";
+"Format" = "Format";
+"Preferences..." = "Preferences...";
+
+/* Edit menu items from the interface file */
+"Copy" = "Copy";
+"Select All" = "Select All";
+"Add Link..." = "Add Link...";
+"Attach Files..." = "Attach Files...";
+"Find" = "Find";
+"Spelling..." = "Spelling...";
+"Check Spelling" = "Check Spelling";
+
+/* Format menu items from the interface file */
+"Font" = "Font";
+"Bold" = "Bold";
+"Italic" = "Italic";
+"Smaller" = "Smaller";
+"Kern" = "Kern";
+"Use Standard" = "Use Standard";
+"Use None" = "Use None";
+"Tighten" = "Tighten";
+"Loosen" = "Loosen";
+"Ligature" = "Ligature";
+"Use All" = "Use All";
+"Baseline" = "Baseline";
+"Superscript" = "Superscript";
+"Subscript" = "Subscript";
+"Raise" = "Raise";
+"Lower" = "Lower";
+"Copy Ruler" = "Copy Ruler";
+"Show Ruler" = "Show Ruler";
+"Text" = "Text";
+"Align Left" = "Align Left";
+"Center" = "Center";
+"Align Right" = "Align Right";
+"Styles" = "Styles";
+"Styles Panel..." = "Styles Panel...";
+"Make Rich Text" = "Make Rich Text";
+"Wrap to Page" = "Wrap to Page";
+
+/* Preferences window */
+"Preferences" = "Preferences";
+"New Document Format" = "New Document Format";
+"Rich text" = "Rich text";
+"Plain text" = "Plain text";
+"Fonts" = "Fonts";
+"Rich text:" = "Rich text:";
+"Plain text:" = "Plain text:";
+"Set..." = "Set...";
+"Window Size" = "Window Size";
+"Width:" = "Width:";
+"Height:" = "Height:";
+"characters" = "characters";
+"lines" = "lines";
+"Plain Text Encoding" = "Plain Text Encoding";
+"Save Options" = "Save Options";
+"Delete backup file" = "Delete backup file";
+"Don't delete backup file" = "Don't delete backup file";
+"Save files writable" = "Save files writable";
+"Append BOM" = "Append BOM";
+
+/* Link panel */
+"Link Panel" = "Link Panel";
+"Set" = "Set";
+"Remove" = "Remove";
+
+/* Styles panel */
+"Text Styles" = "Text Styles";
+"Add" = "Add";
+"Apply" = "Apply";
+"Clear" = "Clear";
+
+/* Names of the styles a new user starts with */
+"Body" = "Body";
+"Header" = "Header";
+"Footer" = "Footer";
+
+/* Edit > Undo and Redo; %@ is the name of the change */
+"Undo %@" = "Undo %@";
+"Redo %@" = "Redo %@";
