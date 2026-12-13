@@ -15,7 +15,13 @@
 #define ShowPageBreaks @"ShowPageBreaks"
 #define WindowWidth @"WidthInChars"
 #define WindowHeight @"HeightInChars"
+/* The encoding plain text is saved in; the key predates reading in
+ * another one. */
 #define PlainTextEncoding @"PlainTextEncoding"
+#define PlainTextEncodingForOpening @"PlainTextEncodingForOpening"
+/* YES opens RTF files as plain text that shows their commands. */
+#define IgnoreRichText @"IgnoreRichTextInRTF"
+#define PrintHeaderAndFooter @"PrintHeaderAndFooter"
 #define TabWidth @"TabWidth"
 #define ForegroundLayoutToIndex @"ForegroundLayoutToIndex"
 #define OpenPanelFollowsMainWindow @"OpenPanelFollowsMainWindow"
@@ -36,6 +42,14 @@
   id	windowHeightField;
   // Plain TextEncoding
   id	plainTextEncodingPopup;
+  NSPopUpButton	*openingEncodingPopup;
+  // Made in code; the interface file has no room for them
+  NSButton	*ignoreRichTextButton;
+  NSButton	*printHeaderAndFooterButton;
+
+  /* The fields of one tab leave the window while another tab shows,
+   * so the panel is kept here rather than asked of a field. */
+  NSWindow	*panel;
 
   NSMutableDictionary	*values;
 }
@@ -43,10 +57,12 @@
 /* Convenience for getting global preferences */
 + (id)objectForKey:(id)key;
 /*
-  The encoding plain text is read and written in when no other is asked
-  for: the one chosen in Preferences, or UTF-8 while that is Default.
+  The encoding plain text is written in when no other is asked for: the
+  one chosen in Preferences, or UTF-8 while that is Automatic.
 */
 + (int)plainTextEncoding;
+/* The same for reading plain text that does not say its encoding. */
++ (int)plainTextEncodingForOpening;
 
 + (Preferences *)sharedInstance;
 

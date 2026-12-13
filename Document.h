@@ -44,7 +44,13 @@ enum {
 */
 extern NSString *FileNameForSavingInFormat(NSString *fileName, int encoding);
 
-extern void SetUpEncodingPopupButton(NSPopUpButton *popup, int selectedEncoding, BOOL includeDefaultItem);
+/*
+  Fills popup with the encodings TextEdit supports and selects one. With
+  automaticTitle, the first entry is that title and stands for no
+  particular encoding; with nil there is no such entry.
+*/
+extern void SetUpEncodingPopupButton(NSPopUpButton *popup, int selectedEncoding,
+                                     NSString *automaticTitle);
 
 @interface Document : NSObject
 {
@@ -141,7 +147,7 @@ extern void SetUpEncodingPopupButton(NSPopUpButton *popup, int selectedEncoding,
 + (Document *) documentForPath: (NSString *)filename;
 + (NSString *) cleanedUpPath: (NSString *)filename;
 + (NSView *) encodingAccessory: (int)defaultEncoding
-           includeDefaultEntry: (BOOL)includeDefaultItem;
+                automaticTitle: (NSString *)automaticTitle;
 + (unsigned int) numberOfOpenDocuments;
 - (void) doForegroundLayoutToCharacterIndex: (unsigned)loc;
 

@@ -55,8 +55,11 @@
 /* Title of save and alert panels when saving plain text */
 "Save Plain Text" = "Save Plain Text";
 
-/* Encoding popup entry indicating default encoding */
-"Default" = "Default";
+/* Encoding popup entry: opening detects the encoding of the file */
+"Automatic" = "Automatic";
+
+/* Encoding popup entry: saving uses UTF-8 unless the file had another */
+"Automatic (UTF-8)" = "Automatic (UTF-8)";
 
 /* Button choice which allows the user to save the document. */
 "Save" = "Save";
@@ -270,7 +273,6 @@
 
 /* Preferences window */
 "Preferences" = "Preferences";
-"New Document Format" = "New Document Format";
 "Rich text" = "Rich text";
 "Plain text" = "Plain text";
 "Fonts" = "Fonts";
@@ -283,11 +285,22 @@
 "characters" = "characters";
 "lines" = "lines";
 "Plain Text Encoding" = "Plain Text Encoding";
-"Save Options" = "Save Options";
 "Delete backup file" = "Delete backup file";
 "Don't delete backup file" = "Don't delete backup file";
 "Save files writable" = "Save files writable";
 "Append BOM" = "Append BOM";
+"New Document" = "New Document";
+"Open and Save" = "Open and Save";
+"When Opening a File" = "When Opening a File";
+"Ignore rich text commands in RTF files" = "Ignore rich text commands in RTF files";
+"When Saving a File" = "When Saving a File";
+"Opening files:" = "Opening files:";
+"Saving files:" = "Saving files:";
+"Printing" = "Printing";
+"Print header and footer" = "Print header and footer";
+
+/* Printed footer; the numbers are the page and the page count */
+"Page %ld of %ld" = "Page %ld of %ld";
 
 /* Link panel */
 "Link Panel" = "Link Panel";

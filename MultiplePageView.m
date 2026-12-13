@@ -13,6 +13,58 @@
 
 #import <AppKit/AppKit.h>
 #import "MultiplePageView.h"
+#import "Localization.h"
+
+NSString *PrintHeaderTitleKey = @"io.github.gershwin-desktop.TextEdit.PrintHeaderTitle";
+
+/* libs-gui calls drawPageBorderWithSize: with the origin at the corner of
+ * the printable area and the size of that area, so the header and footer
+ * sit centered in the top and bottom margins. */
+void DrawPrintHeaderAndFooter(NSSize pageSize)
+{
+  NSPrintOperation *op = [NSPrintOperation currentOperation];
+  NSPrintInfo *info = [op printInfo];
+  NSString *title = [[info dictionary] objectForKey:PrintHeaderTitleKey];
+  NSDictionary *attributes;
+  NSDateFormatter *formatter;
+  NSString *date;
+  NSString *page;
+  NSNumber *total;
+  NSInteger last;
+  NSSize size;
+  CGFloat top;
+  CGFloat bottom;
+
+  if (title == nil) {
+    return;
+  }
+  attributes = [NSDictionary dictionaryWithObject:[NSFont systemFontOfSize:9.0]
+                                           forKey:NSFontAttributeName];
+  formatter = [[[NSDateFormatter alloc] init] autorelease];
+  [formatter setDateStyle:NSDateFormatterMediumStyle];
+  [formatter setTimeStyle:NSDateFormatterShortStyle];
+  date = [formatter stringFromDate:[NSDate date]];
+  total = [[info dictionary] objectForKey:@"NSPrintTotalPages"];
+  if (total == nil) {
+    [NSException raise:NSInternalInconsistencyException
+                format:@"The print operation has no page count"];
+  }
+  /* libs-gui stores one past the last page number as the total. */
+  last = [total integerValue] - 1;
+  page = [NSString stringWithFormat:_(@"Page %ld of %ld"),
+    (long)[op currentPage], (long)last];
+  size = [title sizeWithAttributes:attributes];
+  top = pageSize.height + ([info topMargin] - size.height) / 2.0;
+  bottom = -([info bottomMargin] + size.height) / 2.0;
+
+  [title drawAtPoint:NSMakePoint(0.0, top) withAttributes:attributes];
+  size = [date sizeWithAttributes:attributes];
+  [date drawAtPoint:NSMakePoint(pageSize.width - size.width, top)
+     withAttributes:attributes];
+  size = [page sizeWithAttributes:attributes];
+  [page drawAtPoint:NSMakePoint((pageSize.width - size.width) / 2.0, bottom)
+     withAttributes:attributes];
+}
 
 @implementation MultiplePageView
 
@@ -164,6 +216,10 @@
 - (BOOL)knowsPagesFirst:(int *)firstPageNum last:(int *)lastPageNum {
     *lastPageNum = [self numberOfPages];
     return YES;     
+}
+
+- (void)drawPageBorderWithSize:(NSSize)size {
+    DrawPrintHeaderAndFooter(size);
 }
 
 - (NSRect)rectForPage:(NSInteger)page {

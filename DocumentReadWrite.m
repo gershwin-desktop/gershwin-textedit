@@ -16,7 +16,6 @@
 #import "Preferences.h"
 #import <sys/stat.h>
 
-#define IgnoreRichText NO
 
 #import <string.h>		// For memcmp()...
 
@@ -211,6 +210,7 @@ static NSError *OpenError(NSString *fileName, int undecodableEncoding)
   NSString      *extension = [fileName pathExtension];
   BOOL          success = NO;
   BOOL          isDirectory;
+  BOOL          ignoreRichText = [[Preferences objectForKey:IgnoreRichText] boolValue];
 	
   if (!(attrs = [[NSFileManager defaultManager] fileAttributesAtPath: fileName traverseLink: YES]))
     return NO;
@@ -223,7 +223,7 @@ static NSError *OpenError(NSString *fileName, int undecodableEncoding)
         return NO;
       encoding = RichTextWithGraphicsStringEncoding;
     }
-  else if ([@"rtf" isEqual: extension] && !IgnoreRichText)
+  else if ([@"rtf" isEqual: extension] && !ignoreRichText)
     { // file looks like RTF
       encoding = RichTextStringEncoding;
     }
@@ -246,14 +246,14 @@ static NSError *OpenError(NSString *fileName, int undecodableEncoding)
             {
               encoding = NSUTF8StringEncoding;
             }
-          else if (((len >= 6) && !memcmp(bytes, rtfHeader, 5)) && !IgnoreRichText)
+          else if (((len >= 6) && !memcmp(bytes, rtfHeader, 5)) && !ignoreRichText)
             {
               encoding = RichTextStringEncoding;
             }
 
           if (encoding == UnknownStringEncoding)
             {
-              encoding = [Preferences plainTextEncoding];
+              encoding = [Preferences plainTextEncodingForOpening];
             }
         }
       else

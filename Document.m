@@ -655,12 +655,11 @@ static NSView *encodingAccessory = nil;
 }
 
 /*
-  Use this method to get the accessory. It reinitailizes the popup, selects
-  the specified item, and also includes or deletes the first entry
-  (corresponding to "Default")
+  The accessory is shared by the Open and Save panels, so the pop-up is
+  set up anew for each, as SetUpEncodingPopupButton describes.
 */
 + (NSView *)encodingAccessory:(int)encoding
-          includeDefaultEntry:(BOOL)includeDefaultItem
+               automaticTitle:(NSString *)automaticTitle
 {
   if (!encodingAccessory) {
     if (![NSBundle loadNibNamed:@"EncodingAccessory" owner:self]) {
@@ -670,7 +669,7 @@ static NSView *encodingAccessory = nil;
     LocalizeView(encodingAccessory);
   }
 
-  SetUpEncodingPopupButton(encodingPopupButton, encoding, includeDefaultItem);
+  SetUpEncodingPopupButton(encodingPopupButton, encoding, automaticTitle);
   return encodingAccessory;
 }
 
@@ -811,6 +810,12 @@ static BOOL hyphenationSupported(void)
 
   op = [NSPrintOperation printOperationWithView:[scrollView documentView]
                                       printInfo:[self printInfo]];
+  /* The operation prints with its own copy of the info, so the title
+   * does not stay in the document's page setup. */
+  if ([[Preferences objectForKey:PrintHeaderAndFooter] boolValue]) {
+    [[[op printInfo] dictionary] setObject:[self displayName]
+                                    forKey:PrintHeaderTitleKey];
+  }
   [op setShowPanels:uiFlag];
   [op runOperation];
 }
@@ -1017,8 +1022,8 @@ static BOOL hyphenationSupported(void)
 
   if (flag) {
     [panel setAccessoryView:
-             [self encodingAccessory:[[Preferences objectForKey:PlainTextEncoding] intValue]
-                 includeDefaultEntry:YES]];
+             [self encodingAccessory:[[Preferences objectForKey:PlainTextEncodingForOpening] intValue]
+                      automaticTitle:_(@"Automatic")]];
   }
 
   [panel setAllowsMultipleSelection:YES];
@@ -1252,7 +1257,7 @@ static BOOL hyphenationSupported(void)
 
       [panel setAccessoryView: [[self class]
 					  encodingAccessory: *encodingForSaving
-					includeDefaultEntry: NO]];
+					     automaticTitle: nil]];
 
       for (cnt = 0; cnt < [encodingPopupButton numberOfItems]; cnt++) {
         int encoding = [[encodingPopupButton itemAtIndex: cnt] tag];
@@ -1889,44 +1894,41 @@ SupportedEncodings (void)
 }
 
 void
-SetUpEncodingPopupButton (NSPopUpButton *popup, int selectedEncoding, BOOL includeDefaultItem)
+SetUpEncodingPopupButton (NSPopUpButton *popup, int selectedEncoding, NSString *automaticTitle)
 {
-  BOOL		defaultItemIsIncluded = NO;
-  unsigned int	cnt = [popup numberOfItems];
+  NSInteger automaticIndex = [popup indexOfItemWithTag:UnknownStringEncoding];
+  NSInteger cnt;
 
-  if (cnt <= 1) {	/* Seems like the popup hasn't been initialized yet... */
+  if ([popup numberOfItems] <= 1) {	/* not filled yet */
     const int *enc = SupportedEncodings();
-    [popup removeAllItems];
 
+    [popup removeAllItems];
     while (*enc != -1) {
       [popup addItemWithTitle:[NSString localizedNameOfStringEncoding:*enc]];
       [[popup lastItem] setTag:*enc];
       enc++;
     }
-  } else {		/* Check to see if the default item is in there... */
-    while (!defaultItemIsIncluded && cnt-- > 0) {
-      id<NSMenuItem>	item = [popup itemAtIndex:cnt];
+    automaticIndex = -1;
+  }
 
-      if ([item tag] == UnknownStringEncoding)
-        defaultItemIsIncluded = YES;
+  /* The accessory of the Open and Save panels is shared, and only Open
+   * offers the automatic entry. */
+  if (automaticTitle != nil && automaticIndex < 0) {
+    [popup insertItemWithTitle:automaticTitle atIndex:0];
+    [[popup itemAtIndex:0] setTag:UnknownStringEncoding];
+  } else if (automaticTitle != nil) {
+    [[popup itemAtIndex:automaticIndex] setTitle:automaticTitle];
+  } else if (automaticIndex >= 0) {
+    [popup removeItemAtIndex:automaticIndex];
+  }
+
+  for (cnt = [popup numberOfItems] - 1; cnt >= 0; cnt--) {
+    id<NSMenuItem> item = [popup itemAtIndex:cnt];
+
+    [item setEnabled:YES];
+    if ([item tag] == selectedEncoding) {
+      [popup selectItemAtIndex:cnt];
     }
-  }
-
-  if (includeDefaultItem && !defaultItemIsIncluded) {
-    [popup insertItemWithTitle: _(@"Default") atIndex: 0];
-    [[popup itemAtIndex: 0] setTag: UnknownStringEncoding];
-  } else if (!includeDefaultItem && defaultItemIsIncluded) {
-    [popup removeItemAtIndex: 0];
-  }
-
-  defaultItemIsIncluded = includeDefaultItem;
-  cnt = [popup numberOfItems];
-
-  while (cnt-- > 0) {
-    id<NSMenuItem> item = [popup itemAtIndex: cnt];
-    [item setEnabled: YES];
-    if ([item tag] == selectedEncoding)
-      [popup selectItemAtIndex: cnt];
   }
 }
 

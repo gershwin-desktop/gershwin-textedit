@@ -2,6 +2,13 @@
 @class NSPrintInfo;
 @class NSColor;
 
+/* The print info key for the title of a printout; a printout whose info
+ * has it gets a header with that title and the date, and a footer with
+ * the page number. */
+extern NSString *PrintHeaderTitleKey;
+
+void DrawPrintHeaderAndFooter(NSSize pageSize);
+
 @interface MultiplePageView : NSView {
     NSPrintInfo *printInfo;
     NSColor *lineColor;

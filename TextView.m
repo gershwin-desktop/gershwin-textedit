@@ -1,8 +1,14 @@
 #import "TextView.h"
 #import "Localization.h"
+#import "MultiplePageView.h"
 #import <objc/runtime.h>
 
 @implementation TextView
+
+- (void) drawPageBorderWithSize:(NSSize)size
+{
+  DrawPrintHeaderAndFooter(size);
+}
 
 /* GNUstep's text view records its changes for undo without a name, so
  * Edit > Undo never says what it undoes. Each change is named after the

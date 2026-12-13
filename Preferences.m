@@ -28,6 +28,9 @@ static NSDictionary *defaultValues (void)
                                [NSNumber numberWithInt:80], WindowWidth, 
                                [NSNumber numberWithInt:30], WindowHeight, 
                                [NSNumber numberWithInt:UnknownStringEncoding], PlainTextEncoding,
+                               [NSNumber numberWithInt:UnknownStringEncoding], PlainTextEncodingForOpening,
+                               [NSNumber numberWithBool:NO], IgnoreRichText,
+                               [NSNumber numberWithBool:YES], PrintHeaderAndFooter,
                                [NSNumber numberWithInt:8], TabWidth,
                                [NSNumber numberWithInt:100000], ForegroundLayoutToIndex,		
                                [NSFont userFixedPitchFontOfSize:0.0], PlainTextFont, 
@@ -40,8 +43,7 @@ static NSDictionary *defaultValues (void)
 @interface Preferences ()
 - (void)_save;
 - (void)updateUI;
-- (void)_removeButtonRow;
-- (void)_fitTranslatedText;
+- (void)_buildPanel;
 - (BOOL)_storeSizeFromField:(NSTextField *)field forKey:(NSString *)key;
 + (NSMutableDictionary *)_preferencesFromDefaults;
 @end
@@ -75,6 +77,16 @@ static Preferences *sharedInstance = nil;
   return encoding;
 }
 
++ (int)plainTextEncodingForOpening
+{
+  int encoding = [[self objectForKey:PlainTextEncodingForOpening] intValue];
+
+  if (encoding == UnknownStringEncoding) {
+    return NSUTF8StringEncoding;
+  }
+  return encoding;
+}
+
 + (Preferences *)sharedInstance
 {
   if (sharedInstance == nil) {
@@ -93,6 +105,10 @@ static Preferences *sharedInstance = nil;
 
 - (void)dealloc
 {
+  [ignoreRichTextButton release];
+  [printHeaderAndFooterButton release];
+  [openingEncodingPopup release];
+  [panel release];
   [values release];
   [super dealloc];
 }
@@ -104,20 +120,20 @@ static Preferences *sharedInstance = nil;
 
 - (void)showPanel:(id)sender
 {
-  if (!richTextFontNameField) {
+  if (panel == nil) {
     if (![NSBundle loadNibNamed:@"Preferences" owner:self]) {
       [NSException raise:NSInternalInconsistencyException
                   format:@"Preferences.gorm could not be loaded"];
     }
-    LocalizeWindow([richTextFontNameField window]);
-    [self _fitTranslatedText];
-    [self _removeButtonRow];
-    [[richTextFontNameField window] setExcludedFromWindowsMenu:YES];
-    [[richTextFontNameField window] setMenu:nil];
+    panel = [[richTextFontNameField window] retain];
+    LocalizeWindow(panel);
+    [self _buildPanel];
+    [panel setExcludedFromWindowsMenu:YES];
+    [panel setMenu:nil];
     [self updateUI];
-    [[richTextFontNameField window] center];
+    [panel center];
   }
-  [[richTextFontNameField window] makeKeyAndOrderFront:nil];
+  [panel makeKeyAndOrderFront:nil];
 }
 
 - (void)awakeFromNib
@@ -134,29 +150,137 @@ static Preferences *sharedInstance = nil;
   [windowHeightField setDelegate:self];
 }
 
-/* Changes take effect as they are made, so the Revert, Set Default and
- * Ok buttons of the panel have nothing left to do. The boxes that remain
- * get the standard margins. */
-- (void)_removeButtonRow
-{
-  NSWindow *window = [richTextFontNameField window];
-  NSView *content = [window contentView];
-  NSArray *subviews = [[[content subviews] copy] autorelease];
-  NSRect used = NSZeroRect;
-  NSEnumerator *e;
-  NSView *view;
-  NSPoint offset;
+/* Margins inside a tab, between its boxes, and inside the boxes made here. */
+#define TabInset 12.0
+#define BoxGap 8.0
+#define BoxPadding 8.0
 
-  e = [subviews objectEnumerator];
-  while ((view = [e nextObject]) != nil) {
+static NSBox *EnclosingBox(NSView *view)
+{
+  NSView *box = view;
+
+  while (box != nil && ![box isKindOfClass:[NSBox class]]) {
+    box = [box superview];
+  }
+  if (box == nil) {
+    [NSException raise:NSInternalInconsistencyException
+                format:@"Preferences.gorm no longer has a box around %@", view];
+  }
+  return (NSBox *)box;
+}
+
+static NSButton *Switch(NSString *title, id target)
+{
+  NSButton *button = [[[NSButton alloc] initWithFrame:NSMakeRect(0, 0, 10, 18)] autorelease];
+
+  [button setButtonType:NSSwitchButton];
+  [button setTitle:title];
+  [button setTarget:target];
+  [button setAction:@selector(miscChanged:)];
+  [button setRefusesFirstResponder:YES];
+  [button sizeToFit];
+  return button;
+}
+
+static NSTextField *Label(NSString *text, NSFont *font)
+{
+  NSTextField *label = [[[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 10, 18)] autorelease];
+
+  [label setEditable:NO];
+  [label setSelectable:NO];
+  [label setBezeled:NO];
+  [label setDrawsBackground:NO];
+  [label setAlignment:NSRightTextAlignment];
+  [label setFont:font];
+  [label setStringValue:text];
+  [label sizeToFit];
+  return label;
+}
+
+/* A box that looks like those of the interface file. */
+static NSBox *Box(NSBox *model, NSString *title, NSSize contentSize)
+{
+  NSBox *box = [[[NSBox alloc] initWithFrame:NSMakeRect(0, 0, 100, 100)] autorelease];
+
+  [box setTitle:title];
+  [box setTitlePosition:[model titlePosition]];
+  [box setBorderType:[model borderType]];
+  [box setTitleFont:[model titleFont]];
+  [box setContentViewMargins:[model contentViewMargins]];
+  [box setFrameFromContentFrame:NSMakeRect(0, 0, contentSize.width, contentSize.height)];
+  [box setFrameOrigin:NSZeroPoint];
+  return box;
+}
+
+/* Changes the height of the content of the box, keeping its top. */
+static void SetBoxContentHeight(NSBox *box, CGFloat height)
+{
+  NSRect frame = [box frame];
+  CGFloat delta = height - NSHeight([[box contentView] frame]);
+
+  frame.size.height += delta;
+  frame.origin.y -= delta;
+  [box setFrame:frame];
+}
+
+/* The boxes of one tab, top to bottom, in a view of the given width. */
+static NSView *StackedBoxes(NSArray *boxes, CGFloat width, CGFloat height)
+{
+  NSView *view = [[[NSView alloc] initWithFrame:NSMakeRect(0, 0, width, height)] autorelease];
+  CGFloat top = height - TabInset;
+
+  for (NSBox *box in boxes) {
+    [box removeFromSuperview];
+    [box setFrameOrigin:NSMakePoint(TabInset, top - NSHeight([box frame]))];
+    [view addSubview:box];
+    top -= NSHeight([box frame]) + BoxGap;
+  }
+  return view;
+}
+
+static CGFloat StackHeight(NSArray *boxes)
+{
+  CGFloat height = 2 * TabInset - BoxGap;
+
+  for (NSBox *box in boxes) {
+    height += NSHeight([box frame]) + BoxGap;
+  }
+  return height;
+}
+
+/* The interface file holds one column of boxes with Revert, Set Default
+ * and Ok buttons. Changes take effect as they are made, so the buttons go;
+ * the options for opening, saving and printing that the classic editor
+ * has are added, and the boxes are split between a New Document and an
+ * Open and Save tab, as there they would not fit on the screen. */
+- (void)_buildPanel
+{
+  NSView *content = [panel contentView];
+  NSArray *subviews = [[[content subviews] copy] autorelease];
+  NSBox *saveBox = EnclosingBox(deleteBackupMatrix);
+  NSBox *formatBox = EnclosingBox(richTextMatrix);
+  NSBox *fontsBox = EnclosingBox(richTextFontNameField);
+  NSBox *sizeBox = EnclosingBox(windowWidthField);
+  NSBox *encodingBox = EnclosingBox(plainTextEncodingPopup);
+  CGFloat innerWidth = NSWidth([[saveBox contentView] frame]);
+  CGFloat switchX = NSMinX([saveFilesWritableButton frame]);
+  NSFont *labelFont = [NSFont systemFontOfSize:0];
+  NSBox *openingBox, *printBox;
+  NSArray *boxes, *newDocumentBoxes, *openAndSaveBoxes;
+  NSArray *keep = [NSArray arrayWithObjects:richTextFontNameField,
+                           plainTextFontNameField, nil];
+  CGFloat width = 0;
+  CGFloat height;
+  NSTabView *tabs;
+  NSSize tabsExtra;
+
+  for (NSView *view in subviews) {
     if ([view isKindOfClass:[NSButton class]]
         && [(NSButton *)view target] == self
         && (sel_isEqual([(NSButton *)view action], @selector(revert:))
             || sel_isEqual([(NSButton *)view action], @selector(makeDefault:))
             || sel_isEqual([(NSButton *)view action], @selector(ok:)))) {
       [view removeFromSuperview];
-    } else {
-      used = NSIsEmptyRect(used) ? [view frame] : NSUnionRect(used, [view frame]);
     }
   }
   if ([[content subviews] count] != [subviews count] - 3) {
@@ -164,49 +288,101 @@ static Preferences *sharedInstance = nil;
                 format:@"Preferences.gorm no longer has the three buttons"];
   }
 
-  offset = NSMakePoint(ContentSideMargin - NSMinX(used),
-                       ContentBottomMargin - NSMinY(used));
-  e = [[content subviews] objectEnumerator];
-  while ((view = [e nextObject]) != nil) {
-    [view setFrameOrigin:NSMakePoint(NSMinX([view frame]) + offset.x,
-                                     NSMinY([view frame]) + offset.y)];
+  [saveBox setTitle:_(@"When Saving a File")];
+  [formatBox setTitle:_(@"Format")];
+
+  ignoreRichTextButton = [Switch(_(@"Ignore rich text commands in RTF files"), self) retain];
+  openingBox = Box(saveBox, _(@"When Opening a File"),
+                   NSMakeSize(innerWidth, NSHeight([ignoreRichTextButton frame]) + 2 * BoxPadding));
+  [ignoreRichTextButton setFrameOrigin:NSMakePoint(switchX, BoxPadding)];
+  [[openingBox contentView] addSubview:ignoreRichTextButton];
+
+  printHeaderAndFooterButton = [Switch(_(@"Print header and footer"), self) retain];
+  printBox = Box(saveBox, _(@"Printing"),
+                 NSMakeSize(innerWidth, NSHeight([printHeaderAndFooterButton frame]) + 2 * BoxPadding));
+  [printHeaderAndFooterButton setFrameOrigin:NSMakePoint(switchX, BoxPadding)];
+  [[printBox contentView] addSubview:printHeaderAndFooterButton];
+
+  /* Plain Text Encoding gets a pop-up for opening above the one for
+   * saving, each with its label. */
+  {
+    NSTextField *openingLabel = Label(_(@"Opening files:"), labelFont);
+    NSTextField *savingLabel = Label(_(@"Saving files:"), labelFont);
+    NSRect popupFrame = [plainTextEncodingPopup frame];
+    CGFloat labelWidth = MAX(NSWidth([openingLabel frame]), NSWidth([savingLabel frame]));
+    CGFloat popupX = BoxPadding + labelWidth + 6;
+    CGFloat bomHeight = NSHeight([appendBOMButton frame]);
+    CGFloat savingY = BoxPadding + bomHeight + 6;
+    CGFloat openingY = savingY + NSHeight(popupFrame) + 6;
+    CGFloat labelOffset = floor((NSHeight(popupFrame) - NSHeight([savingLabel frame])) / 2);
+
+    openingEncodingPopup = [[NSPopUpButton alloc] initWithFrame:popupFrame pullsDown:NO];
+    [openingEncodingPopup setTarget:self];
+    [openingEncodingPopup setAction:@selector(miscChanged:)];
+    [openingEncodingPopup setRefusesFirstResponder:YES];
+    [[encodingBox contentView] addSubview:openingEncodingPopup];
+    [[encodingBox contentView] addSubview:openingLabel];
+    [[encodingBox contentView] addSubview:savingLabel];
+    SetBoxContentHeight(encodingBox, openingY + NSHeight(popupFrame) + BoxPadding);
+
+    [openingLabel setFrame:NSMakeRect(BoxPadding, openingY + labelOffset, labelWidth, NSHeight([openingLabel frame]))];
+    [savingLabel setFrame:NSMakeRect(BoxPadding, savingY + labelOffset, labelWidth, NSHeight([savingLabel frame]))];
+    [openingEncodingPopup setFrame:NSMakeRect(popupX, openingY, innerWidth - popupX, NSHeight(popupFrame))];
+    [plainTextEncodingPopup setFrame:NSMakeRect(popupX, savingY, innerWidth - popupX, NSHeight(popupFrame))];
+    [appendBOMButton setFrameOrigin:NSMakePoint(popupX, BoxPadding)];
   }
-  [window setContentSize:NSMakeSize(NSWidth(used) + 2 * ContentSideMargin,
-                                    NSHeight(used) + ContentTopMargin
+
+  /* Translations are often longer than the English the interface file is
+   * sized for; all boxes take the width of the widest. */
+  newDocumentBoxes = [NSArray arrayWithObjects:formatBox, fontsBox, sizeBox, printBox, nil];
+  openAndSaveBoxes = [NSArray arrayWithObjects:openingBox, saveBox, encodingBox, nil];
+  boxes = [newDocumentBoxes arrayByAddingObjectsFromArray:openAndSaveBoxes];
+  for (NSBox *box in boxes) {
+    CGFloat border = NSWidth([box frame]) - NSWidth([[box contentView] frame]);
+    CGFloat right = 0;
+
+    FitContentsToText([[box contentView] subviews], keep);
+    /* The controls made here may reach past their box from the start;
+     * the pop-ups take whatever width the box has. */
+    for (NSView *view in [[box contentView] subviews]) {
+      if (![view isKindOfClass:[NSPopUpButton class]]) {
+        right = MAX(right, NSMaxX([view frame]));
+      }
+    }
+    width = MAX(width, MAX(NSWidth([box frame]), right + BoxPadding + border));
+  }
+  for (NSBox *box in boxes) {
+    NSRect frame = [box frame];
+
+    frame.size.width = width;
+    [box setFrame:frame];
+  }
+  /* The pop-ups reach to the right edge of their box, less the padding. */
+  for (NSPopUpButton *popup in [NSArray arrayWithObjects:openingEncodingPopup,
+                                        plainTextEncodingPopup, nil]) {
+    NSRect frame = [popup frame];
+
+    frame.size.width = NSWidth([[encodingBox contentView] frame]) - NSMinX(frame) - BoxPadding;
+    [popup setFrame:frame];
+  }
+
+  width += 2 * TabInset;
+  height = MAX(StackHeight(newDocumentBoxes), StackHeight(openAndSaveBoxes));
+  tabs = [[[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 400, 400)] autorelease];
+  tabsExtra = NSMakeSize(400 - NSWidth([tabs contentRect]), 400 - NSHeight([tabs contentRect]));
+  for (NSArray *tab in [NSArray arrayWithObjects:newDocumentBoxes, openAndSaveBoxes, nil]) {
+    NSTabViewItem *item = [[[NSTabViewItem alloc] initWithIdentifier:nil] autorelease];
+
+    [item setLabel:(tab == newDocumentBoxes) ? _(@"New Document") : _(@"Open and Save")];
+    [item setView:StackedBoxes(tab, width, height)];
+    [tabs addTabViewItem:item];
+  }
+  [tabs setFrame:NSMakeRect(ContentSideMargin, ContentBottomMargin,
+                            width + tabsExtra.width, height + tabsExtra.height)];
+  [content addSubview:tabs];
+  [panel setContentSize:NSMakeSize(NSWidth([tabs frame]) + 2 * ContentSideMargin,
+                                    NSHeight([tabs frame]) + ContentTopMargin
                                     + ContentBottomMargin)];
-}
-
-/* The interface file sizes the panel for English; translations are often
- * longer. All boxes keep one width so their edges line up. */
-- (void)_fitTranslatedText
-{
-  NSView *content = [[richTextFontNameField window] contentView];
-  NSArray *keep = [NSArray arrayWithObjects:richTextFontNameField,
-                           plainTextFontNameField, nil];
-  CGFloat growth = 0;
-
-  for (NSView *view in [content subviews]) {
-    if ([view isKindOfClass:[NSBox class]]) {
-      /* Not inside MAX(), which would lay the box out twice. */
-      CGFloat boxGrowth = FitContentsToText([[(NSBox *)view contentView] subviews], keep);
-
-      growth = MAX(growth, boxGrowth);
-    }
-  }
-  for (NSView *view in [content subviews]) {
-    if ([view isKindOfClass:[NSBox class]]) {
-      NSRect frame = [view frame];
-
-      frame.size.width += growth;
-      [view setFrame:frame];
-      [view setNeedsDisplay:YES];
-    }
-  }
-  /* The pop-up spans its box, so it widens with it. */
-  NSRect popupFrame = [plainTextEncodingPopup frame];
-
-  popupFrame.size.width += growth;
-  [plainTextEncodingPopup setFrame:popupFrame];
 }
 
 static void showFontInField(NSFont *font, NSTextField *field)
@@ -232,7 +408,14 @@ static void showFontInField(NSFont *font, NSTextField *field)
   [richTextMatrix selectCellWithTag:[[values objectForKey:RichText] boolValue] ? 0 : 1];
   [windowWidthField setIntValue:[[values objectForKey:WindowWidth] intValue]];
   [windowHeightField setIntValue:[[values objectForKey:WindowHeight] intValue]];
-  SetUpEncodingPopupButton(plainTextEncodingPopup, [[values objectForKey:PlainTextEncoding] intValue], YES);
+  [ignoreRichTextButton setState:[[values objectForKey:IgnoreRichText] boolValue]];
+  [printHeaderAndFooterButton setState:[[values objectForKey:PrintHeaderAndFooter] boolValue]];
+  SetUpEncodingPopupButton(openingEncodingPopup,
+                           [[values objectForKey:PlainTextEncodingForOpening] intValue],
+                           _(@"Automatic"));
+  SetUpEncodingPopupButton(plainTextEncodingPopup,
+                           [[values objectForKey:PlainTextEncoding] intValue],
+                           _(@"Automatic (UTF-8)"));
 }
 
 /* Returns NO, and keeps the stored size, while the field holds no
@@ -262,6 +445,12 @@ static void showFontInField(NSFont *font, NSTextField *field)
              forKey:AppendBOM];
   [values setObject:[NSNumber numberWithInt:[[plainTextEncodingPopup selectedItem] tag]]
              forKey:PlainTextEncoding];
+  [values setObject:[NSNumber numberWithInt:[[openingEncodingPopup selectedItem] tag]]
+             forKey:PlainTextEncodingForOpening];
+  [values setObject:[NSNumber numberWithBool:[ignoreRichTextButton state] == NSOnState]
+             forKey:IgnoreRichText];
+  [values setObject:[NSNumber numberWithBool:[printHeaderAndFooterButton state] == NSOnState]
+             forKey:PrintHeaderAndFooter];
 
   /* A field left with an unusable size shows the size in effect again. */
   if (![self _storeSizeFromField:windowWidthField forKey:WindowWidth]) {
@@ -295,7 +484,7 @@ static BOOL changingRTFFont = NO;
 - (void)changeRichTextFont:(id)sender
 {
   changingRTFFont = YES;
-  [[richTextFontNameField window] makeFirstResponder:[richTextFontNameField window]];
+  [panel makeFirstResponder:panel];
   [[NSFontManager sharedFontManager] setSelectedFont:[values objectForKey:RichTextFont] isMultiple:NO];
   [[NSFontManager sharedFontManager] orderFrontFontPanel:self];
 }
@@ -303,7 +492,7 @@ static BOOL changingRTFFont = NO;
 - (void)changePlainTextFont:(id)sender
 {
   changingRTFFont = NO;
-  [[richTextFontNameField window] makeFirstResponder:[richTextFontNameField window]];
+  [panel makeFirstResponder:panel];
   [[NSFontManager sharedFontManager] setSelectedFont:[values objectForKey:PlainTextFont] isMultiple:NO];
   [[NSFontManager sharedFontManager] orderFrontFontPanel:self];
 }
@@ -325,9 +514,11 @@ static BOOL changingRTFFont = NO;
   NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
   NSMutableDictionary *dict = [NSMutableDictionary dictionaryWithCapacity:16];
   NSArray *boolKeys = [NSArray arrayWithObjects:RichText, DeleteBackup,
-    AppendBOM, ShowPageBreaks, SaveFilesWritable, OpenPanelFollowsMainWindow, nil];
+    AppendBOM, ShowPageBreaks, SaveFilesWritable, OpenPanelFollowsMainWindow,
+    IgnoreRichText, PrintHeaderAndFooter, nil];
   NSArray *intKeys = [NSArray arrayWithObjects:WindowWidth, WindowHeight,
-    PlainTextEncoding, TabWidth, ForegroundLayoutToIndex, nil];
+    PlainTextEncoding, PlainTextEncodingForOpening, TabWidth,
+    ForegroundLayoutToIndex, nil];
   NSEnumerator *e;
   NSString *key;
   id value;
