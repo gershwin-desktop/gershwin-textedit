@@ -46,7 +46,6 @@
 - (void)_setRichTextAndMarkEdited:(BOOL)flag;
 - (void)_chooseAndAttachFiles;
 - (void)_convertForAttachingSheetDidEnd:(NSWindow *)sheet returnCode:(NSInteger)returnCode contextInfo:(void *)contextInfo;
-- (BOOL)_saveDocumentShowingPanel:(BOOL)showSavePanel asCopy:(BOOL)asCopy;
 - (BOOL)_reloadFromDocumentFileWithEncoding:(int)encoding;
 @end
 
@@ -925,11 +924,6 @@ static BOOL hyphenationSupported(void)
   [[self window] performClose:sender];
 }
 
-- (void) saveTo:(id)sender
-{
-  [self _saveDocumentShowingPanel:YES asCopy:YES];
-}
-
 - (void) saveAs:(id)sender
 {
   [self saveDocument: YES];
@@ -938,13 +932,6 @@ static BOOL hyphenationSupported(void)
 - (void) save:(id)sender
 {
   [self saveDocument: NO];
-}
-
-- (void) reread:(id)sender
-{
-  if (documentName && !isDocumentEdited) {
-    [self _reloadFromDocumentFileWithEncoding:documentEncoding];
-  }
 }
 
 /* Attachments only exist in rich text, so a plain text document asks
@@ -1141,15 +1128,6 @@ static BOOL hyphenationSupported(void)
 */
 - (BOOL) saveDocument:(BOOL)showSavePanel
 {
-  return [self _saveDocumentShowingPanel:showSavePanel asCopy:NO];
-}
-
-/*
-  A copy is written to the file chosen in the Save panel while the
-  document stays with its own file and edited state.
-*/
-- (BOOL) _saveDocumentShowingPanel:(BOOL)showSavePanel asCopy:(BOOL)asCopy
-{
   NSString	*nameForSaving = [self documentName];
   int			encodingForSaving;
   BOOL		haveToChangeType = NO;
@@ -1216,12 +1194,9 @@ static BOOL hyphenationSupported(void)
     }
 
     if ([self saveToPath: nameForSaving	encoding: encodingForSaving
-              updateFilenames: !asCopy]) {
+              updateFilenames: YES]) {
 
       [Document setLastOpenSavePanelDirectory: [nameForSaving stringByDeletingLastPathComponent]];
-      if (asCopy) {
-        return YES;
-      }
 
       if (![self isRichText])
         encodingIfPlainText = encodingForSaving;
@@ -1313,9 +1288,13 @@ static BOOL hyphenationSupported(void)
   }
 }
 
+/* A file changed by another program is read again, unless the user has
+ * changes of their own that it would overwrite. */
 - (void) observedFileModifiedAtPath:(NSString*) path
 {
-  [self reread:self];
+  if (documentName && !isDocumentEdited) {
+    [self _reloadFromDocumentFileWithEncoding:documentEncoding];
+  }
 }
 
 /* Window delegation messages */
@@ -1791,9 +1770,6 @@ validateToggleItem (NSMenuItem *aCell, BOOL useFirst,
   }
   if (sel_isEqual(action, @selector(revert:))) {
     return documentName != nil && isDocumentEdited;
-  }
-  if (sel_isEqual(action, @selector(reread:))) {
-    return documentName != nil && !isDocumentEdited;
   }
   if (sel_isEqual(action, @selector(toggleRich:))) {
     validateToggleItem(aCell, [self isRichText], _(@"&Make Plain Text"), _(@"&Make Rich Text"));

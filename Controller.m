@@ -362,7 +362,9 @@ shouldCloseForQuit:(BOOL)shouldClose
 
 /* Document holds everything that acts on a whole document, in the order
  * of its life: create or open, then close and save, then print. Print
- * and Page Layout come here from the application and Format menus. */
+ * and Page Layout come here from the application and Format menus. Save
+ * To and Reread are NeXT extras: Save As saves elsewhere, and
+ * Revert to Saved reads the file again. */
 - (void) _arrangeDocumentMenu
 {
   NSMenu *mainMenu = [NSApp mainMenu];
@@ -371,14 +373,24 @@ shouldCloseForQuit:(BOOL)shouldClose
   NSMenu *appMenu = [self _appMenu];
   NSArray *order = [NSArray arrayWithObjects:
     @"New", @"Open...", @"Open Recent", @"",
-    @"Close", @"Save...", @"Save As...", @"Save To...", @"Save All",
-    @"Reread", @"Revert To Saved", @"",
+    @"Close", @"Save...", @"Save As...", @"Save All",
+    @"Revert To Saved", @"",
     @"Page Layout...", @"Print...", nil];
   NSDictionary *renamed = [NSDictionary dictionaryWithObjectsAndKeys:
     _(@"Save"), @"Save...",
     _(@"Revert to Saved"), @"Revert To Saved",
     _(@"Page Setup..."), @"Page Layout...", nil];
   NSMutableDictionary *items = [NSMutableDictionary dictionary];
+
+  for (NSString *title in [NSArray arrayWithObjects:@"Save To...", @"Reread", nil]) {
+    NSInteger idx = [documentMenu indexOfItemWithTitle:title];
+
+    if (idx < 0) {
+      [NSException raise:NSInternalInconsistencyException
+                  format:@"Edit.gorm no longer has the %@ item", title];
+    }
+    [documentMenu removeItemAtIndex:idx];
+  }
 
   for (NSMenu *menu in [NSArray arrayWithObjects:documentMenu, formatMenu, appMenu, nil]) {
     for (NSString *title in order) {

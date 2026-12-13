@@ -193,7 +193,6 @@ extern void SetUpEncodingPopupButton(NSPopUpButton *popup, int selectedEncoding,
 - (void) undo: (id)sender;
 - (void) redo: (id)sender;
 - (void) saveAs: (id)sender;
-- (void) saveTo: (id)sender;
 - (void) save: (id)sender;
 - (void) revert: (id)sender;
 - (void) close: (id)sender;
