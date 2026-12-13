@@ -37,6 +37,27 @@
 - (void) _arrangeEditMenu;
 @end
 
+/* GNUstep spells Shift-Command-S as the key "S" with Command alone, and
+ * the menu bar shows only the modifier mask, so Save and Save As would
+ * both read Command-S. The mask gains Shift for such keys; matching is
+ * unchanged because the menu ignores Shift for letters. */
+static void MarkShiftedKeys(NSMenu *menu)
+{
+  NSCharacterSet *upper = [NSCharacterSet uppercaseLetterCharacterSet];
+
+  for (NSMenuItem *item in [menu itemArray]) {
+    NSString *key = [item keyEquivalent];
+
+    if ([key length] == 1 && [upper characterIsMember:[key characterAtIndex:0]]) {
+      [item setKeyEquivalentModifierMask:
+        [item keyEquivalentModifierMask] | NSShiftKeyMask];
+    }
+    if ([item hasSubmenu]) {
+      MarkShiftedKeys([item submenu]);
+    }
+  }
+}
+
 @implementation Controller
 
 /* A document editor stays open without documents, so New and Open are
@@ -280,6 +301,7 @@ shouldCloseForQuit:(BOOL)shouldClose
   /* Last: the steps above find the interface file's items by their
    * English titles. */
   LocalizeMenu([NSApp mainMenu]);
+  MarkShiftedKeys([NSApp mainMenu]);
 }
 
 /* The interface file stores Open Recent without the action that opens a
