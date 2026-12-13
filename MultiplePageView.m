@@ -49,8 +49,7 @@ void DrawPrintHeaderAndFooter(NSSize pageSize)
     [NSException raise:NSInternalInconsistencyException
                 format:@"The print operation has no page count"];
   }
-  /* libs-gui stores one past the last page number as the total. */
-  last = [total integerValue] - 1;
+  last = [total integerValue];
   page = [NSString stringWithFormat:_(@"Page %ld of %ld"),
     (long)[op currentPage], (long)last];
   size = [title sizeWithAttributes:attributes];
