@@ -6,6 +6,8 @@
 
   NSMutableArray* styles;
   NSMenu* stylesMenu;
+  /* Buttons that act on the selected style; the panel owns them. */
+  NSArray* selectionButtons;
 }
 
 + (id) sharedInstance;

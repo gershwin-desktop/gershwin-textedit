@@ -313,6 +313,9 @@
 "Apply" = "Apply";
 "Clear" = "Clear";
 
+/* Name of a style just added in the Styles panel */
+"New Style" = "New Style";
+
 /* Names of the styles a new user starts with */
 "Body" = "Body";
 "Header" = "Header";
