@@ -87,6 +87,49 @@ static Preferences *sharedInstance = nil;
   return encoding;
 }
 
+/* Before UTF-8, plain text was written in a code page that went with the
+   writer's language, and classic systems opened files in the one that goes
+   with the user's first language. A language not listed has no such code
+   page, so UnknownStringEncoding is returned and nothing else is tried. */
++ (int)legacyPlainTextEncoding
+{
+  static NSDictionary *encodings = nil;
+  NSArray *languages;
+  NSNumber *encoding;
+
+  if (encodings == nil) {
+    NSNumber *western = [NSNumber numberWithInt:NSWindowsCP1252StringEncoding];
+    NSNumber *central = [NSNumber numberWithInt:NSWindowsCP1250StringEncoding];
+    NSNumber *cyrillic = [NSNumber numberWithInt:NSWindowsCP1251StringEncoding];
+
+    encodings = [[NSDictionary alloc] initWithObjectsAndKeys:
+      western, @"English", western, @"German", western, @"French",
+      western, @"Spanish", western, @"Italian", western, @"Dutch",
+      western, @"Portuguese", western, @"Swedish", western, @"Danish",
+      western, @"Norwegian", western, @"Finnish", western, @"Icelandic",
+      western, @"Catalan",
+      central, @"Polish", central, @"Czech", central, @"Slovak",
+      central, @"Hungarian", central, @"Slovenian", central, @"Croatian",
+      central, @"Romanian",
+      cyrillic, @"Russian", cyrillic, @"Ukrainian", cyrillic, @"Bulgarian",
+      [NSNumber numberWithInt:NSWindowsCP1253StringEncoding], @"Greek",
+      [NSNumber numberWithInt:NSWindowsCP1254StringEncoding], @"Turkish",
+      [NSNumber numberWithInt:NSShiftJISStringEncoding], @"Japanese",
+      [NSNumber numberWithInt:NSKoreanEUCStringEncoding], @"Korean",
+      [NSNumber numberWithInt:NSBig5StringEncoding], @"TraditionalChinese",
+      nil];
+  }
+  languages = [[NSUserDefaults standardUserDefaults] stringArrayForKey:@"NSLanguages"];
+  if ([languages count] == 0) {
+    return UnknownStringEncoding;
+  }
+  encoding = [encodings objectForKey:[languages objectAtIndex:0]];
+  if (encoding == nil) {
+    return UnknownStringEncoding;
+  }
+  return [encoding intValue];
+}
+
 + (Preferences *)sharedInstance
 {
   if (sharedInstance == nil) {

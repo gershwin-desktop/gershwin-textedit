@@ -63,6 +63,7 @@
 + (int)plainTextEncoding;
 /* The same for reading plain text that does not say its encoding. */
 + (int)plainTextEncodingForOpening;
++ (int)legacyPlainTextEncoding;
 
 + (Preferences *)sharedInstance;
 

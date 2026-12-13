@@ -30,6 +30,35 @@ int main()
        "a file that is neither RTF nor marked opens as UTF-8 while Automatic");
   END_SET("plain text encoding")
 
+  START_SET("legacy encoding of the first language")
+  /* "Gr\xfc\xdfe" in Windows Latin 1 is not valid UTF-8. */
+  NSData *latin = [NSData dataWithBytes:"Gr\xfc\xdf" "e" length:5];
+  /* "nihon" in Shift-JIS. */
+  NSData *sjis = [NSData dataWithBytes:"\x93\xfa\x96\x7b" length:4];
+  NSString *text;
+
+  /* GNUstep keeps the languages in a domain of their own. */
+  [NSUserDefaults setUserLanguages:[NSArray arrayWithObject:@"German"]];
+  PASS([Preferences legacyPlainTextEncoding] == NSWindowsCP1252StringEncoding,
+       "German reads old files as Windows Latin 1");
+  PASS([[[NSString alloc] initWithData:latin encoding:NSUTF8StringEncoding] autorelease] == nil,
+       "the Latin 1 sample is not UTF-8");
+  text = [[[NSString alloc] initWithData:latin
+                                encoding:[Preferences legacyPlainTextEncoding]] autorelease];
+  PASS_EQUAL(text, @"Gr\u00fc\u00dfe", "the umlauts come out right");
+
+  [NSUserDefaults setUserLanguages:[NSArray arrayWithObject:@"Japanese"]];
+  PASS([Preferences legacyPlainTextEncoding] == NSShiftJISStringEncoding,
+       "Japanese reads old files as Shift-JIS");
+  text = [[[NSString alloc] initWithData:sjis
+                                encoding:[Preferences legacyPlainTextEncoding]] autorelease];
+  PASS_EQUAL(text, @"\u65e5\u672c", "Shift-JIS decodes");
+
+  [NSUserDefaults setUserLanguages:[NSArray arrayWithObject:@"Esperanto"]];
+  PASS([Preferences legacyPlainTextEncoding] == UnknownStringEncoding,
+       "a language without a code page tries nothing else");
+  END_SET("legacy encoding of the first language")
+
   START_SET("open and print options")
   PASS([[Preferences objectForKey:IgnoreRichText] boolValue] == NO,
        "RTF files open as rich text unless asked otherwise");

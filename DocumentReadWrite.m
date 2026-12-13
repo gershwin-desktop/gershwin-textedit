@@ -198,8 +198,9 @@ static NSError *OpenError(NSString *fileName, int undecodableEncoding)
   Loads from the specified path, sets encoding and textStorage. Note that if
   the file looks like RTF or RTFD, this method will open the file in rich
   text mode, regardless of the setting of encoding. Plain text that is not
-  valid in the encoding fails and names it in undecodableEncoding; another
-  encoding is never tried, so the text is never shown wrong.
+  valid in the encoding fails and names it in undecodableEncoding. Only
+  when the encoding was left to TextEdit, and the file is not UTF-8, is the
+  legacy code page of the user's language tried as well.
 */
 - (BOOL) _loadFromPath:(NSString *)fileName
               encoding:(int)encoding
@@ -210,6 +211,7 @@ static NSError *OpenError(NSString *fileName, int undecodableEncoding)
   NSString      *extension = [fileName pathExtension];
   BOOL          success = NO;
   BOOL          isDirectory;
+  BOOL          automatic = NO;
   BOOL          ignoreRichText = [[Preferences objectForKey:IgnoreRichText] boolValue];
 	
   if (!(attrs = [[NSFileManager defaultManager] fileAttributesAtPath: fileName traverseLink: YES]))
@@ -253,6 +255,8 @@ static NSError *OpenError(NSString *fileName, int undecodableEncoding)
 
           if (encoding == UnknownStringEncoding)
             {
+              automatic = ([[Preferences objectForKey:PlainTextEncodingForOpening] intValue]
+                           == UnknownStringEncoding);
               encoding = [Preferences plainTextEncodingForOpening];
             }
         }
@@ -320,6 +324,20 @@ static NSError *OpenError(NSString *fileName, int undecodableEncoding)
               NSString *fileContents = [[NSString alloc] initWithData:fileContentsAsData 
                                                              encoding:encoding];
 
+              if (!fileContents && automatic)
+                {
+                  int legacy = [Preferences legacyPlainTextEncoding];
+
+                  if (legacy != UnknownStringEncoding && legacy != encoding)
+                    {
+                      fileContents = [[NSString alloc] initWithData:fileContentsAsData
+                                                           encoding:legacy];
+                      if (fileContents)
+                        {
+                          encoding = legacy;
+                        }
+                    }
+                }
               if (!fileContents)
                 {
                   *undecodableEncoding = encoding;
