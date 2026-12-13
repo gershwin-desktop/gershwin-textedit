@@ -21,6 +21,7 @@
 #import "Preferences.h"
 #import "Localization.h"
 #import "StylesPanel.h"
+#import "PropertiesPanel.h"
 
 @interface Controller ()
 - (NSArray *) _editedDocuments;
@@ -398,12 +399,13 @@ shouldCloseForQuit:(BOOL)shouldClose
     @"New", @"Open...", @"Open Recent", @"",
     @"Close", @"Save...", @"Save As...", @"Save All",
     @"Revert To Saved", @"",
-    @"Page Layout...", @"Print...", nil];
+    @"Show Properties", @"Page Layout...", @"Print...", nil];
   NSDictionary *renamed = [NSDictionary dictionaryWithObjectsAndKeys:
     _(@"Save"), @"Save...",
     _(@"Revert to Saved"), @"Revert To Saved",
     _(@"Page Setup..."), @"Page Layout...", nil];
   NSMutableDictionary *items = [NSMutableDictionary dictionary];
+  NSMenuItem *showProperties;
 
   for (NSString *title in [NSArray arrayWithObjects:@"Save To...", @"Reread", nil]) {
     NSInteger idx = [documentMenu indexOfItemWithTitle:title];
@@ -425,6 +427,12 @@ shouldCloseForQuit:(BOOL)shouldClose
       }
     }
   }
+  showProperties = [[[NSMenuItem alloc] initWithTitle:@"Show Properties"
+                                               action:@selector(showProperties:)
+                                        keyEquivalent:@"p"] autorelease];
+  [showProperties setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
+  [items setObject:showProperties forKey:@"Show Properties"];
+
   for (NSInteger idx = [documentMenu numberOfItems] - 1; idx >= 0; idx--) {
     if ([[documentMenu itemAtIndex:idx] isSeparatorItem]) {
       [documentMenu removeItemAtIndex:idx];
@@ -733,6 +741,11 @@ static void SetKey(NSMenuItem *item, NSString *key, NSUInteger modifiers)
     idx = [menu indexOfItemWithTitle:@"Font"];
     if (idx >= 0) [menu insertItem:[NSMenuItem separatorItem] atIndex:idx + 1];
   }
+}
+
+- (void) showProperties:(id)sender
+{
+  [[PropertiesPanel sharedInstance] showProperties:sender];
 }
 
 - (void) undo:(id)sender

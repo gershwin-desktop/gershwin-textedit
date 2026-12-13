@@ -170,3 +170,12 @@
 "Redo %@" = "%@ wiederholen";
 "Prevent Editing" = "Bearbeiten verhindern";
 "Allow Editing" = "Bearbeiten erlauben";
+"Show Properties" = "Eigenschaften einblenden";
+"Properties" = "Eigenschaften";
+"Author:" = "Autor:";
+"Company:" = "Firma:";
+"Copyright:" = "Copyright:";
+"Title:" = "Titel:";
+"Subject:" = "Thema:";
+"Keywords:" = "Stichw\U00F6rter:";
+"Comment:" = "Kommentar:";

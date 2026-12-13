@@ -159,6 +159,7 @@ UntitledDocumentTitle(NSUInteger number)
   [self setViewSize:[self _standardViewSize]];
 
   potentialSaveDirectory = nil;
+  documentInfo = [[NSMutableDictionary alloc] init];
   return self;
 }
 
@@ -280,6 +281,7 @@ UntitledDocumentTitle(NSUInteger number)
   [printInfo release];
   [fileObserver release];
   [undoManager release];
+  [documentInfo release];
   [super dealloc];
 }
 
@@ -855,6 +857,35 @@ static BOOL hyphenationSupported(void)
 - (void) _setRichTextAndMarkEdited:(BOOL)flag
 {
   [self setRichText:flag];
+  [self setDocumentEdited:YES];
+}
+
+NSArray *DocumentInfoKeys(void)
+{
+  return [NSArray arrayWithObjects:
+    NSAuthorDocumentAttribute, NSCompanyDocumentAttribute,
+    NSCopyrightDocumentAttribute, NSTitleDocumentAttribute,
+    NSSubjectDocumentAttribute, NSKeywordsDocumentAttribute,
+    NSCommentDocumentAttribute, nil];
+}
+
+- (NSDictionary *) documentInfo
+{
+  return documentInfo;
+}
+
+- (void) setDocumentInfoValue:(id)value forKey:(NSString *)key
+{
+  id old = [documentInfo objectForKey:key];
+
+  if (value == old || [value isEqual:old]) {
+    return;
+  }
+  if (value == nil) {
+    [documentInfo removeObjectForKey:key];
+  } else {
+    [documentInfo setObject:value forKey:key];
+  }
   [self setDocumentEdited:YES];
 }
 

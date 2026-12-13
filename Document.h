@@ -69,6 +69,7 @@ extern void SetUpEncodingPopupButton(NSPopUpButton *popup, int selectedEncoding,
   BOOL	isRichText;
   BOOL  isSelecting;
   BOOL  isReadOnly;
+  NSMutableDictionary *documentInfo;	/* author, title and the like */
   int	encodingIfPlainText;
   NSUInteger untitledNumber;	 /* 0 until the document is first untitled */
   NSUndoManager *undoManager;
@@ -131,6 +132,15 @@ extern void SetUpEncodingPopupButton(NSPopUpButton *popup, int selectedEncoding,
 - (BOOL) isReadOnly;
 - (void) setReadOnly: (BOOL)flag;
 - (void) toggleReadOnly: (id)sender;
+
+/*
+  The author, title, keywords and the like, keyed by the document
+  attributes in DocumentInfoKeys(); rich text keeps them in its file.
+  Setting a value marks the document edited; nil removes it.
+*/
+extern NSArray *DocumentInfoKeys(void);
+- (NSDictionary *) documentInfo;
+- (void) setDocumentInfoValue: (id)value forKey: (NSString *)key;
 
 /*
   Hyphenation factor (0.0-1.0, 0.0 == disabled)

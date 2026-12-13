@@ -160,11 +160,19 @@ documentAttributes:(NSDictionary **)docAttrs
 - (void) _takeDocumentAttributes:(NSDictionary *)docAttrs
 {
   [self setReadOnly:[[docAttrs objectForKey:NSReadOnlyDocumentAttribute] intValue] > 0];
+  [documentInfo removeAllObjects];
+  for (NSString *key in DocumentInfoKeys()) {
+    id value = [docAttrs objectForKey:key];
+
+    if (value != nil) {
+      [documentInfo setObject:value forKey:key];
+    }
+  }
 }
 
 - (NSDictionary *) _documentAttributesForSaving
 {
-  NSMutableDictionary *docAttrs = [NSMutableDictionary dictionary];
+  NSMutableDictionary *docAttrs = [NSMutableDictionary dictionaryWithDictionary:documentInfo];
 
   if (isReadOnly) {
     [docAttrs setObject:[NSNumber numberWithInt:1] forKey:NSReadOnlyDocumentAttribute];

@@ -330,3 +330,18 @@
 
 /* Format menu item that makes a read-only document editable again */
 "Allow Editing" = "Allow Editing";
+
+/* Document menu item that shows the Properties panel */
+"Show Properties" = "Show Properties";
+
+/* Title of the panel with the author, title and keywords of a document */
+"Properties" = "Properties";
+
+/* Labels of the Properties panel */
+"Author:" = "Author:";
+"Company:" = "Company:";
+"Copyright:" = "Copyright:";
+"Title:" = "Title:";
+"Subject:" = "Subject:";
+"Keywords:" = "Keywords:";
+"Comment:" = "Comment:";

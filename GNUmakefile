@@ -48,6 +48,7 @@ TextEdit_HEADER_FILES= \
 	ScalingScrollView.h \
 	TextView.h \
 	StylesPanel.h \
+	PropertiesPanel.h \
 	FileObserver.h \
 	Localization.h
 
@@ -61,6 +62,7 @@ TextEdit_OBJC_FILES= \
 	ScalingScrollView.m \
 	TextView.m \
 	StylesPanel.m \
+	PropertiesPanel.m \
 	FileObserver.m \
 	Localization.m \
 	STScriptingSupport.m
