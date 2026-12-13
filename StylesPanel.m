@@ -166,25 +166,20 @@ static id sharedStylesPanel = nil;
 }
 
 - (void) save {
-  @try {
-    NSUserDefaults* defs = [NSUserDefaults standardUserDefaults];
-    NSMutableArray* tosave = [NSMutableArray array];
+  NSUserDefaults* defs = [NSUserDefaults standardUserDefaults];
+  NSMutableArray* tosave = [NSMutableArray array];
 
-    for (NSDictionary* it in styles) {
-      NSMutableDictionary* dict = [[it mutableCopy] autorelease];
-      if ([dict valueForKey:@"attributes"]) {
-        NSData* data = dataForAttributes([dict valueForKey:@"attributes"]);
-        [dict setValue:data forKey:@"attributes"];
-      }
-      [tosave addObject:dict];
+  for (NSDictionary* it in styles) {
+    NSMutableDictionary* dict = [[it mutableCopy] autorelease];
+    if ([dict valueForKey:@"attributes"]) {
+      NSData* data = dataForAttributes([dict valueForKey:@"attributes"]);
+      [dict setValue:data forKey:@"attributes"];
     }
+    [tosave addObject:dict];
+  }
 
-    [defs setObject:tosave forKey:@"styles"];
-    [defs synchronize];
-  }
-  @catch(NSException* ex) {
-    NSLog(@"save error: %@", ex);
-  }
+  [defs setObject:tosave forKey:@"styles"];
+  [defs synchronize];
 }
 
 - (void) setSelectedStyle:(NSDictionary*) style {

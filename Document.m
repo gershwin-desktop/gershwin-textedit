@@ -135,9 +135,8 @@ UntitledDocumentTitle(NSUInteger number)
   undoManager = [[DocumentUndoManager alloc] init];
 
   if (![NSBundle loadNibNamed:@"Document" owner:self]) {
-    NSLog (@"Failed to load Document.nib");
-    [self release];
-    return nil;
+    [NSException raise:NSInternalInconsistencyException
+                format:@"Document.gorm could not be loaded"];
   }
 
   fileObserver = [[FileObserver alloc] initWithDelegate:self];
@@ -1590,8 +1589,6 @@ tabStopArrayForFontAndTabWidth (NSFont *font, unsigned tabWidth)
   }
 
   if (widthOfTab != currentWidthOfTab) {
-    //		NSLog (@"Calculating tabstops for font %@, tabWidth %u, real width %f.", font, tabWidth, widthOfTab);
-
     [array removeAllObjects];
     for (i = 1; i <= 100; i++) {
       NSTextTab *tab = [[NSTextTab alloc] initWithType: NSLeftTabStopType location: widthOfTab * i];

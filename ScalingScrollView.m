@@ -129,8 +129,8 @@ static float _NSScaleMenuFontSize = 10.0;
 #endif
 	
 	if (selectedFactorObject == nil) {
-		NSLog (@"Scale popup action: setting arbitrary zoom factors is not yet supported.");
-		return;
+		[NSException raise:NSInternalInconsistencyException
+		            format:@"Scale popup entry %@ has no factor", [[_scalePopUpButton selectedItem] title]];
 	} else {
 		[self setScaleFactor: [selectedFactorObject floatValue]];
 	}
