@@ -75,13 +75,6 @@ static void MarkShiftedKeys(NSMenu *menu)
   }
 
   [[StylesPanel sharedInstance] setStylesMenu:[stylesMenu submenu]];
-
-  NSArray *args = [[NSProcessInfo processInfo] arguments];
-
-  // If no file was passed, create untitled document
-  if ([args count] <= 1) {
-    [Document openUntitled];
-  }
 }
 
 - (NSArray *) _editedDocuments
@@ -194,6 +187,14 @@ shouldCloseForQuit:(BOOL)shouldClose
     [fm removeFileAtPath: filename handler: nil];
   }
   return tmp;
+}
+
+/* NSApplication asks this only when launching opened no file, so options
+   such as -NSLanguages no longer suppress the untitled document the way
+   counting the command-line arguments did. */
+- (BOOL) applicationShouldOpenUntitledFile:(NSApplication *)sender
+{
+  return YES;
 }
 
 - (BOOL) applicationOpenUntitledFile:(NSApplication *)sender
