@@ -54,6 +54,7 @@ extern void SetUpEncodingPopupButton(NSPopUpButton *popup, int selectedEncoding,
   NSScrollView  *scrollView;		 /* ScrollView containing document */
   NSPrintInfo   *printInfo;		 /* PrintInfo, used when hasMultiplePages is true */
   NSString      *potentialSaveDirectory; /* if non-nil, is path prefix where to save it. */
+  NSRect        unzoomedFrame;  /* the frame Zoom returns to; empty when not zoomed */
 
   FileObserver  *fileObserver;
   

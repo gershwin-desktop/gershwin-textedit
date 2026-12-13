@@ -41,6 +41,7 @@
 
 @interface Document ()
 - (void)_configureTextView:(NSTextView *)textView;
+- (NSSize)_standardViewSize;
 - (void)showWindow;
 - (void)_setRichTextAndMarkEdited:(BOOL)flag;
 - (void)_chooseAndAttachFiles;
@@ -156,43 +157,7 @@ UntitledDocumentTitle(NSUInteger number)
 
   [[self window] setDelegate:self];
 
-  // Set the window size from defaults...
-  if ([self hasMultiplePages]) {
-    [self setViewSize:[[scrollView documentView] pageRectForPageNumber:0].size];
-  }
-  else {
-    int     windowHeight = [[Preferences objectForKey:WindowHeight] intValue];
-    int     windowWidth = [[Preferences objectForKey:WindowWidth] intValue];
-    NSFont  *font = [Preferences objectForKey:[self isRichText] ? RichTextFont : PlainTextFont];
-    NSSize  size;
-    NSGlyph nGlyph;
-#ifdef GNUSTEP
-    NSFont  *screenFont = [font screenFont];
-      
-    if (screenFont)
-      font = screenFont;
-    nGlyph = 'n';
-#else
-    if ([font respondsToSelector:@selector(glyphForCharacter:)])
-      nGlyph = (NSGlyph) [font glyphForCharacter:'n'];
-    else
-      nGlyph = 'n';
-#endif
-
-    if ([font glyphIsEncoded: nGlyph]) {
-      // Better to use n-width than the maximum, for rich text fonts...
-      size.width = [font advancementForGlyph:nGlyph].width;
-    }
-    else {
-      size.width = [font maximumAdvancement].width;
-    }
-
-    float linePadding = [[[self firstTextView] textContainer] lineFragmentPadding];
-    size.width = ceil(size.width * windowWidth + linePadding * 2.0);
-    size.height = ceil ([font boundingRectForFont].size.height) * windowHeight;
-
-    [self setViewSize:size];
-  }
+  [self setViewSize:[self _standardViewSize]];
 
   potentialSaveDirectory = nil;
   return self;
@@ -317,6 +282,37 @@ UntitledDocumentTitle(NSUInteger number)
   [fileObserver release];
   [undoManager release];
   [super dealloc];
+}
+
+/* The size of the text area of a new window: a page in Wrap to Page,
+ * otherwise as many characters and lines as Preferences asks for. */
+- (NSSize)_standardViewSize
+{
+  NSFont  *font;
+  NSSize  size;
+  NSGlyph nGlyph = 'n';
+  CGFloat linePadding;
+
+  if ([self hasMultiplePages]) {
+    return [[scrollView documentView] pageRectForPageNumber:0].size;
+  }
+  font = [Preferences objectForKey:[self isRichText] ? RichTextFont : PlainTextFont];
+  if ([font screenFont] != nil) {
+    font = [font screenFont];
+  }
+  /* The width of an n suits proportional fonts better than the widest
+   * glyph does. */
+  if ([font glyphIsEncoded:nGlyph]) {
+    size.width = [font advancementForGlyph:nGlyph].width;
+  } else {
+    size.width = [font maximumAdvancement].width;
+  }
+  linePadding = [[[self firstTextView] textContainer] lineFragmentPadding];
+  size.width = ceil(size.width * [[Preferences objectForKey:WindowWidth] intValue]
+                    + linePadding * 2.0);
+  size.height = ceil([font boundingRectForFont].size.height)
+    * [[Preferences objectForKey:WindowHeight] intValue];
+  return size;
 }
 
 - (NSTextView *)firstTextView
@@ -1328,6 +1324,57 @@ static BOOL hyphenationSupported(void)
 - (void) windowDidBecomeMain:(NSNotification *)notification 
 {
   _lastMainWindow = [self window];
+}
+
+/* Zoom shows the whole width of the text, as a new window does, and as
+ * many lines as fit on the screen. */
+- (NSRect) _zoomedFrameForWindow:(NSWindow *)window inFrame:(NSRect)screenFrame
+{
+  NSRect current = [window frame];
+  NSSize contentSize = [NSScrollView frameSizeForContentSize:[self _standardViewSize]
+                                       hasHorizontalScroller:[scrollView hasHorizontalScroller]
+                                         hasVerticalScroller:[scrollView hasVerticalScroller]
+                                                  borderType:[scrollView borderType]];
+  NSRect frame = [window frameRectForContentRect:
+                           NSMakeRect(0, 0, contentSize.width, contentSize.height)];
+
+  frame.size.width = MIN(NSWidth(frame), NSWidth(screenFrame));
+  frame.size.height = NSHeight(screenFrame);
+  frame.origin.y = NSMinY(screenFrame);
+  /* The window stays where it is unless that would push it off screen. */
+  frame.origin.x = MAX(NSMinX(screenFrame),
+                       MIN(NSMinX(current), NSMaxX(screenFrame) - NSWidth(frame)));
+  return frame;
+}
+
+static BOOL FramesMatch(NSRect a, NSRect b)
+{
+  return fabs(NSMinX(a) - NSMinX(b)) < 2 && fabs(NSMinY(a) - NSMinY(b)) < 2
+    && fabs(NSWidth(a) - NSWidth(b)) < 2 && fabs(NSHeight(a) - NSHeight(b)) < 2;
+}
+
+/* AppKit returns from Zoom only to the frame saved under the window's
+ * autosave name, which every document window shares. Each window keeps
+ * its own frame instead and offers it as the target once zoomed. */
+- (NSRect) windowWillUseStandardFrame:(NSWindow *)window
+                         defaultFrame:(NSRect)defaultFrame
+{
+  NSRect zoomed = [self _zoomedFrameForWindow:window inFrame:defaultFrame];
+
+  if (!NSIsEmptyRect(unzoomedFrame) && FramesMatch([window frame], zoomed)) {
+    return unzoomedFrame;
+  }
+  return zoomed;
+}
+
+- (BOOL) windowShouldZoom:(NSWindow *)window toFrame:(NSRect)newFrame
+{
+  if (FramesMatch(newFrame, unzoomedFrame)) {
+    unzoomedFrame = NSZeroRect;
+  } else {
+    unzoomedFrame = [window frame];
+  }
+  return YES;
 }
 
 - (BOOL) windowShouldClose:(id)sender
