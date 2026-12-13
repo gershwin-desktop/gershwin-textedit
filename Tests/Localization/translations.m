@@ -40,7 +40,8 @@ int main()
   NSDictionary *english = Table(@"English");
 
   PASS([english count] > 100, "the English table loads");
-  for (NSString *language in [NSArray arrayWithObjects:@"German", @"French", nil]) {
+  for (NSString *language in [NSArray arrayWithObjects:@"German", @"French",
+                                     @"Spanish", @"Italian", nil]) {
     NSDictionary *table = Table(language);
     NSMutableArray *missing = [NSMutableArray array];
     NSMutableArray *mismatched = [NSMutableArray array];
