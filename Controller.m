@@ -39,6 +39,14 @@
 
 @implementation Controller
 
+/* A document editor stays open without documents, so New and Open are
+ * still at hand; Gershwin otherwise quits an application with its last
+ * window. */
+- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)app
+{
+  return NO;
+}
+
 - (void)applicationDidFinishLaunching:(NSNotification *)note
 {
   if ([NSApp isScriptingSupported]) {
