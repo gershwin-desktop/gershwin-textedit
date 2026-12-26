@@ -294,6 +294,20 @@ static NSError *OpenError(NSString *fileName, int undecodableEncoding)
               automatic = ([[Preferences objectForKey:PlainTextEncodingForOpening] intValue]
                            == UnknownStringEncoding);
               encoding = [Preferences plainTextEncodingForOpening];
+              /* A text of a classic Macintosh program stays one. */
+              if (automatic)
+                {
+                  NSStringEncoding classic
+                    = TextFileClassicEncoding(fileContentsAsData,
+                                              TextFinderInfo(fileName),
+                                              fileName);
+
+                  if (classic != 0)
+                    {
+                      encoding = classic;
+                      automatic = NO;
+                    }
+                }
             }
         }
       else
@@ -387,6 +401,9 @@ static NSError *OpenError(NSString *fileName, int undecodableEncoding)
 
               if (fileContents)
                 {
+                  NSString *lfContents
+                    = TextWithLFLineEndings(fileContents, &lineEnding);
+
                   /* The text is put in a storage no layout manager watches
                      yet: an edit of the whole document in the shown one
                      would move the insertion point to its end, which lays
@@ -401,7 +418,7 @@ static NSError *OpenError(NSString *fileName, int undecodableEncoding)
                                object:newTextStorage];
                   [newTextStorage beginEditing];
                   [newTextStorage replaceCharactersInRange:NSMakeRange(0, 0)
-                                                withString:fileContents];
+                                                withString:lfContents];
                   [newTextStorage setAttributes:[self _textAttributesForRichText:NO]
                                           range:NSMakeRange(0, [newTextStorage length])];
                   [newTextStorage endEditing];
@@ -439,6 +456,12 @@ static NSError *OpenError(NSString *fileName, int undecodableEncoding)
 - (BOOL) saveToPath: (NSString *)fileName encoding: (int)encoding updateFilenames: (BOOL)updateFileNamesFlag
 {
   NSFileManager *fileManager = [NSFileManager defaultManager];
+  /* Read before the file is moved aside; writing replaces it. */
+  NSData        *finderInfo = TextFinderInfo([fileName stringByResolvingSymlinksInPath]);
+  /* The file's line ends, unless the text now goes into another encoding. */
+  TextLineEnding ending = (lineEnding == TextLineEndingCR
+                           && encoding != documentEncoding)
+                            ? TextLineEndingLF : lineEnding;
   NSDictionary  *curAttributes = [fileManager fileAttributesAtPath: fileName traverseLink: YES];
   NSString      *actualFileNameToSave = [fileName stringByResolvingSymlinksInPath];	// follow links to save
   BOOL          success = NO;
@@ -468,7 +491,7 @@ static NSError *OpenError(NSString *fileName, int undecodableEncoding)
   case NSUTF8StringEncoding: {
     NSData        *bom = [NSData dataWithBytes: &utf8Marker length: sizeof (utf8Marker)];
     NSMutableData *buff = [[[NSMutableData alloc] init] autorelease];
-    NSData        *data = [[textStorage string] dataUsingEncoding: encoding];
+    NSData        *data = [TextWithLineEndings([textStorage string], ending) dataUsingEncoding: encoding];
 
     if (!data)
       break;
@@ -483,11 +506,27 @@ static NSError *OpenError(NSString *fileName, int undecodableEncoding)
   }
 
   default: {
-    NSData *data = [[textStorage string] dataUsingEncoding: encoding];
+    NSData *data = [TextWithLineEndings([textStorage string], ending) dataUsingEncoding: encoding];
 
     success = data && [data writeToFile: actualFileNameToSave atomically: YES];
     break;
   }
+  }
+
+  if (success && encoding != RichTextStringEncoding
+      && encoding != RichTextWithGraphicsStringEncoding) {
+    lineEnding = ending;
+    documentEncoding = encoding;
+  }
+  if (success) {
+    /* A new Mac OS Roman text gets the type its programs look for. */
+    if (finderInfo == nil && encoding == NSMacOSRomanStringEncoding
+        && ending == TextLineEndingCR) {
+      static const char plain[32] = "TEXTttxt\001";
+
+      finderInfo = [NSData dataWithBytes: plain length: sizeof (plain)];
+    }
+    SetTextFinderInfo(finderInfo, actualFileNameToSave);
   }
 
   /*

@@ -1914,6 +1914,7 @@ SupportedEncodings (void)
     NSNEXTSTEPStringEncoding,
     NSISOLatin1StringEncoding,
     NSWindowsCP1252StringEncoding,
+    NSMacOSRomanStringEncoding,
     NSISOLatin2StringEncoding,
     NSJapaneseEUCStringEncoding,
     NSUTF8StringEncoding,

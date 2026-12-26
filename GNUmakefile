@@ -50,7 +50,8 @@ TextEdit_HEADER_FILES= \
 	StylesPanel.h \
 	PropertiesPanel.h \
 	FileObserver.h \
-	Localization.h
+	Localization.h \
+	TextFormat.h
 
 TextEdit_OBJC_FILES= \
 	Controller.m \
@@ -65,7 +66,8 @@ TextEdit_OBJC_FILES= \
 	PropertiesPanel.m \
 	FileObserver.m \
 	Localization.m \
-	STScriptingSupport.m
+	STScriptingSupport.m \
+	TextFormat.m
 
 TextEdit_OBJC_FILES += Edit_main.m
 

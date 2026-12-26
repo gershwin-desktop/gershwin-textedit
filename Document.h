@@ -2,6 +2,7 @@
 #import <AppKit/AppKit.h>
 #import "FileObserver.h"
 #import "StylesPanel.h"
+#import "TextFormat.h"
 
 @class NSTextView;
 @class NSTextStorage;
@@ -71,6 +72,7 @@ extern void SetUpEncodingPopupButton(NSPopUpButton *popup, int selectedEncoding,
   BOOL  isReadOnly;
   NSMutableDictionary *documentInfo;	/* author, title and the like */
   int	encodingIfPlainText;
+  TextLineEnding lineEnding;	 /* of the plain text file */
   NSUInteger untitledNumber;	 /* 0 until the document is first untitled */
   NSUndoManager *undoManager;
 }

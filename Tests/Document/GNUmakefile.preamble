@@ -1,3 +1,4 @@
 untitled_OBJC_FILES += $(TEXTEDIT_SOURCES)
 saveformat_OBJC_FILES += $(TEXTEDIT_SOURCES)
 properties_OBJC_FILES += $(TEXTEDIT_SOURCES)
+textformat_OBJC_FILES += ../../TextFormat.m
