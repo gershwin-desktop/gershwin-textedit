@@ -34,7 +34,7 @@ TextEdit_RESOURCE_FILES += \
 TextEdit_LOCALIZED_RESOURCE_FILES= \
 	Localizable.strings
 
-TextEdit_LANGUAGES= English German French Spanish Italian
+TextEdit_LANGUAGES= English German French Spanish Italian Japanese
 
 #
 # Source

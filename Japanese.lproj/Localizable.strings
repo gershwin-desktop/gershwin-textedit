@@ -1,0 +1,327 @@
+/* Japanese translation of English.lproj/Localizable.strings, in Mac OS X terms */
+/* Zoom popup entry */
+"10%" = "10%";
+
+/* Zoom popup entry */
+"800%" = "800%";
+
+/* Zoom popup entry */
+"50%" = "50%";
+
+/* Zoom popup entry */
+"128%" = "128%";
+
+/* Zoom popup entry */
+"75%" = "75%";
+
+/* Zoom popup entry */
+"25%" = "25%";
+
+/* Zoom popup entry */
+"400%" = "400%";
+
+/* Zoom popup entry */
+"1600%" = "1600%";
+
+/* Zoom popup entry */
+"200%" = "200%";
+
+/* Zoom popup entry */
+"100%" = "100%";
+
+/* Button choice which allows the user to abort the save of a document which is being closed. */
+"Don't Save" = "保存しない";
+
+/* Menu item to make the current document rich text */
+"&Make Rich Text" = "&リッチテキストにする";
+
+/* Name of the first new, untitled document */
+"Untitled" = "名称未設定";
+
+/* Name of later untitled documents; %lu is replaced by their number */
+"Untitled %lu" = "名称未設定 %lu";
+
+/* Menu item to cause text to be laid out to the size of the currently selected page type */
+"&Wrap to Page" = "&ページ幅に合わせる";
+
+/* Title of save and alert panels when saving RTFD */
+"Save RTFD" = "RTFDで保存";
+
+/* Title of save and alert panels when saving RTF */
+"Save RTF" = "RTFで保存";
+
+/* Menu item to cause text to be laid out to size of the window */
+"&Wrap to Window" = "&ウインドウ幅に合わせる";
+
+/* Title of save and alert panels when saving plain text */
+"Save Plain Text" = "標準テキストで保存";
+
+/* Encoding popup entry: opening detects the encoding of the file */
+"Automatic" = "自動";
+
+/* Encoding popup entry: saving uses UTF-8 unless the file had another */
+"Automatic (UTF-8)" = "自動（UTF-8）";
+
+/* Button choice which allows the user to save the document. */
+"Save" = "保存";
+
+/* Button choice allowing user to cancel. */
+"Cancel" = "キャンセル";
+
+
+/* Menu item to make the current document plain text */
+"&Make Plain Text" = "&標準テキストにする";
+
+/* OK. */
+"OK" = "OK";
+
+
+/* Title of the sheet asking whether to save an edited document before it closes; %@ is the name of the document */
+"Do you want to save the changes you made in the document \"%@\"?" = "書類“%@”に加えた変更を保存しますか?";
+
+/* Message of the sheet asking whether to save an edited document */
+"Your changes will be lost if you don't save them." = "保存しないと、変更内容は失われます。";
+
+/* Title of the alert shown when quitting with several edited documents; %lu is their number */
+"You have %lu TextEdit documents with unsaved changes. Do you want to review these changes before quitting?" = "変更が保存されていないTextEditの書類が%lu個あります。終了する前に変更内容を確認しますか?";
+
+/* Message of the alert shown when quitting with several edited documents */
+"If you don't review your documents, all your changes will be lost." = "書類を確認しないと、すべての変更内容が失われます。";
+
+/* Button that goes through the edited documents one by one before quitting */
+"Review Changes..." = "変更内容を確認…";
+
+/* Button that quits without saving the edited documents */
+"Discard Changes" = "変更内容を破棄";
+
+/* Title of the sheet confirming Make Plain Text */
+"Convert this document to plain text?" = "この書類を標準テキストに変換しますか?";
+
+/* Message of the sheet confirming Make Plain Text */
+"Making a rich text document plain will lose all text styles (such as fonts and colors) and attachments." = "リッチテキスト書類を標準テキストにすると、テキストのスタイル（フォントやカラーなど）と添付ファイルがすべて失われます。";
+
+/* Title of the sheet confirming Revert To Saved; %@ is the name of the document */
+"Do you want to revert to the most recently saved version of the document \"%@\"?" = "書類“%@”を最後に保存したバージョンに戻しますか?";
+
+/* Message of the sheet confirming Revert To Saved */
+"Your current changes will be lost." = "現在の変更内容は失われます。";
+
+/* Button that reverts the document to its saved version */
+"Revert" = "元に戻す";
+
+/* Title of the sheet shown when Revert To Saved fails; %@ is the name of the document */
+"The document \"%@\" could not be reverted." = "書類“%@”を元に戻せませんでした。";
+
+/* Message of the sheet shown when Revert To Saved fails */
+"The saved version could not be read." = "保存されたバージョンを読み込めませんでした。";
+
+/* Title of the alert shown when a file cannot be opened; %@ is its name */
+"The document \"%@\" could not be opened." = "書類“%@”を開けませんでした。";
+
+/* Message of the alert shown when a file cannot be opened */
+"The file could not be read, or it is not a text document." = "ファイルを読み込めないか、テキスト書類ではありません。";
+
+/* Alert title when a file is not valid text in the encoding it was opened in; %@ are the file name and the encoding */
+"The document \"%@\" could not be opened as %@." = "書類“%@”を%@として開けませんでした。";
+
+/* Alert text when a file is not valid text in the encoding it was opened in */
+"Choose another text encoding in the Open panel." = "“開く”パネルでほかのテキストエンコーディングを選択してください。";
+
+/* Button that goes on opening the remaining chosen files after one failed */
+"Continue" = "続ける";
+
+/* Button that stops opening the remaining chosen files after one failed */
+"Stop" = "停止";
+
+/* Title of the alert shown when a plain text document no longer fits its encoding; %@ is the encoding */
+"The document can no longer be saved as %@." = "書類を%@として保存できなくなりました。";
+
+/* Message of that alert; the first %@ is the old encoding, the second one that works */
+"It contains characters that %@ cannot represent. Choose another encoding, such as %@." = "%@で表現できない文字が含まれています。%@など、ほかのエンコーディングを選択してください。";
+
+/* Title of the alert shown when saving fails; the first %@ is the document, the second the file name */
+"The document \"%@\" could not be saved as \"%@\"." = "書類“%@”を“%@”として保存できませんでした。";
+
+/* Message of the alert shown when saving fails */
+"You may not have permission to write to its folder, or the disk may be full." = "フォルダへの書き込み権がないか、ディスクがいっぱいの可能性があります。";
+
+/* Title of the alert shown when an attachment cannot be opened; %@ is its name */
+"The attachment \"%@\" could not be opened." = "添付ファイル“%@”を開けませんでした。";
+
+/* Message of the alert shown when an attachment cannot be opened */
+"Attachments can be opened once the document has been saved." = "添付ファイルは書類を保存すると開けるようになります。";
+
+/* Edit > Find menu item that shows the Find panel */
+"Find..." = "検索…";
+
+/* Edit > Find menu item */
+"Find Next" = "次を検索";
+
+/* Edit > Find menu item */
+"Find Previous" = "前を検索";
+
+/* Edit > Find menu item that searches for the selected text */
+"Use Selection for Find" = "選択部分を検索に使用";
+
+/* Edit > Find menu item that scrolls the selection into view */
+"Jump to Selection" = "選択部分へジャンプ";
+
+/* Application menu */
+"About TextEdit" = "TextEditについて";
+"Hide TextEdit" = "TextEditを隠す";
+"Hide Others" = "ほかを隠す";
+"Show All" = "すべてを表示";
+"Quit TextEdit" = "TextEditを終了";
+
+/* Format menu */
+"Show Fonts" = "フォントを表示";
+"Show Colors" = "カラーを表示";
+"Bigger" = "大きく";
+"Copy Style" = "スタイルをコピー";
+"Paste Style" = "スタイルをペースト";
+"Justify" = "両端揃え";
+
+/* Window menu */
+"Window" = "ウインドウ";
+"Minimize" = "しまう";
+"Zoom" = "拡大／縮小";
+"Bring All to Front" = "すべてを手前に移動";
+
+/* Edit menu */
+"Spelling" = "スペル";
+"Check Spelling as You Type" = "入力中にスペルをチェック";
+
+/* Names of changes in Edit > Undo and Redo */
+"Undo" = "取り消す";
+"Redo" = "やり直す";
+"Typing" = "入力";
+"Cut" = "カット";
+"Paste" = "ペースト";
+"Delete" = "削除";
+"Set Font" = "フォントの設定";
+"Underline" = "下線";
+"Set Color" = "カラーの設定";
+"Set Alignment" = "揃えの設定";
+"Paste Ruler" = "ルーラをペースト";
+"Set Link" = "リンクの設定";
+"Set Style" = "スタイルの設定";
+
+/* Sheet shown before files are attached to a plain text document */
+"Convert this document to rich text?" = "この書類をリッチテキストに変換しますか?";
+"Convert" = "変換";
+"Files can only be attached to rich text. The document keeps its text and gets the rich text font." = "ファイルを添付できるのはリッチテキストだけです。書類のテキストはそのまま残り、リッチテキストのフォントになります。";
+"Attach Files" = "ファイルを添付";
+
+/* Alert shown when a chosen file cannot be attached; %@ is its name */
+"The file \"%@\" could not be attached." = "ファイル“%@”を添付できませんでした。";
+"It could not be read. No files were attached." = "ファイルを読み込めませんでした。ファイルは添付されていません。";
+
+/* Document menu */
+"Document" = "ファイル";
+"New" = "新規";
+"Open..." = "開く…";
+"Open Recent" = "最近使った項目を開く";
+"Close" = "閉じる";
+"Save As..." = "別名で保存…";
+"Save All" = "すべてを保存";
+"Revert to Saved" = "保存時の状態に戻す";
+"Page Setup..." = "ページ設定…";
+"Print..." = "プリント…";
+
+/* Main menu */
+"TextEdit" = "TextEdit";
+"Services" = "サービス";
+"Edit" = "編集";
+"Format" = "フォーマット";
+"Preferences..." = "環境設定…";
+
+/* Edit menu items from the interface file */
+"Copy" = "コピー";
+"Select All" = "すべてを選択";
+"Add Link..." = "リンクを追加…";
+"Attach Files..." = "ファイルを添付…";
+"Find" = "検索";
+"Spelling..." = "スペル…";
+"Check Spelling" = "スペルチェック";
+
+/* Format menu items from the interface file */
+"Font" = "フォント";
+"Bold" = "ボールド";
+"Italic" = "イタリック";
+"Smaller" = "小さく";
+"Kern" = "カーニング";
+"Use Standard" = "標準を使用";
+"Use None" = "使用しない";
+"Tighten" = "詰める";
+"Loosen" = "広げる";
+"Ligature" = "合字";
+"Use All" = "すべて使用";
+"Baseline" = "ベースライン";
+"Superscript" = "上付き";
+"Subscript" = "下付き";
+"Raise" = "上げる";
+"Lower" = "下げる";
+"Copy Ruler" = "ルーラをコピー";
+"Show Ruler" = "ルーラを表示";
+"Text" = "テキスト";
+"Align Left" = "左揃え";
+"Center" = "中央揃え";
+"Align Right" = "右揃え";
+"Styles" = "スタイル";
+"Styles Panel..." = "スタイル…";
+"Make Rich Text" = "リッチテキストにする";
+"Wrap to Page" = "ページ幅に合わせる";
+
+/* Preferences window */
+"Preferences" = "環境設定";
+"Rich text" = "リッチテキスト";
+"Plain text" = "標準テキスト";
+"Fonts" = "フォント";
+"Rich text:" = "リッチテキスト:";
+"Plain text:" = "標準テキスト:";
+"Set..." = "設定…";
+"Window Size" = "ウインドウのサイズ";
+"Width:" = "幅:";
+"Height:" = "高さ:";
+"characters" = "文字";
+"lines" = "行";
+"Plain Text Encoding" = "標準テキストのエンコーディング";
+"Delete backup file" = "バックアップファイルを削除";
+"Don't delete backup file" = "バックアップファイルを残す";
+"Save files writable" = "書き込み可能な状態で保存";
+"Append BOM" = "BOMを付ける";
+"New Document" = "新規書類";
+"Open and Save" = "開く/保存";
+"When Opening a File" = "ファイルを開くとき";
+"Ignore rich text commands in RTF files" = "RTFファイル内のリッチテキストコマンドを無視";
+"When Saving a File" = "ファイルを保存するとき";
+"Opening files:" = "ファイルを開く:";
+"Saving files:" = "ファイルを保存:";
+"Printing" = "プリント";
+"Print header and footer" = "ヘッダとフッタをプリント";
+
+/* Printed footer; the numbers are the page and the page count */
+"Page %ld of %ld" = "%ld / %ld ページ";
+
+/* Link panel */
+"Link Panel" = "リンク";
+"Set" = "設定";
+"Remove" = "削除";
+
+/* Styles panel */
+"Text Styles" = "テキストスタイル";
+"Add" = "追加";
+"Apply" = "適用";
+"Clear" = "消去";
+
+/* Name of a style just added in the Styles panel */
+"New Style" = "新規スタイル";
+
+/* Names of the styles a new user starts with */
+"Body" = "本文";
+"Header" = "ヘッダ";
+"Footer" = "フッタ";
+
+/* Edit > Undo and Redo; %@ is the name of the change */
+"Undo %@" = "%@を取り消す";
+"Redo %@" = "%@をやり直す";
